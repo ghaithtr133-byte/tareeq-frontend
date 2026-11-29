@@ -1,5 +1,6 @@
 import { HomeHero } from "@/components/home/home-hero";
 import { HomeImage as Image } from "@/components/home/home-image";
+import NextImage from "next/image";
 import {
   BookOpenText,
   CircleDollarSign,
@@ -411,9 +412,11 @@ export default async function Home() {
         aria-labelledby="journey-title"
       >
         <span
-          className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[url('/images/journey/journey-background.png')] bg-cover bg-left sm:h-36 md:inset-0 md:h-auto"
+          className="pointer-events-none absolute inset-x-0 top-0 h-32 sm:h-36 md:inset-0 md:h-auto"
           aria-hidden="true"
-        />
+        >
+          <NextImage src="/images/journey/journey-background.png" alt="" fill sizes="100vw" draggable={false} className="object-cover object-left" />
+        </span>
         <span
           className="pointer-events-none absolute inset-x-0 top-16 h-32 bg-gradient-to-b from-transparent to-[#082B50] md:inset-0 md:h-auto md:bg-gradient-to-l md:from-[#082B50]/95 md:via-[#082B50]/85 md:to-[#082B50]/40"
           aria-hidden="true"

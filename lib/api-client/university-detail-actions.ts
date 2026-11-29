@@ -13,7 +13,7 @@ export async function loadUniversityScholarships(slug: string, page: number) {
     return { ok: false as const };
   }
   try {
-    const data = await getScholarships({ university: slug, page, limit: RELATED_SCHOLARSHIP_BATCH, sort: "newest" });
+    const data = await getScholarships({ university: slug, applicationStatus: "OPEN", page, limit: RELATED_SCHOLARSHIP_BATCH, sort: "newest" });
     if (isPublicDemoMode()) return { ok: true as const, data };
     const parsed = detailList<Scholarship>(data, (row) => {
       if (!detailSlug(row.slug) || !detailText(row.universityId)) throw Error("Invalid related scholarship");

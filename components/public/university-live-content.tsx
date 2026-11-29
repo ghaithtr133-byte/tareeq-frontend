@@ -61,7 +61,7 @@ export function LiveUniversityGallery({ slug, initial }: { slug: string; initial
   return <>
     {query.isFetching && !query.data ? <SkeletonResults kind="university" count={2} label="جارٍ تحميل صور الجامعة…" /> : null}
     {query.isError || (!initial.ok && !query.data && !query.isFetching) ? <ErrorState className="mt-4" title="تعذّر تحميل صور الجامعة" description="يرجى إعادة المحاولة لتحميل الصور المنشورة." onRetry={() => { void query.refetch(); }} retrying={query.isFetching} /> : null}
-    {query.data?.length ? <BalancedCardGrid columns={{ sm: 2 }} gap={4} className="mt-4">{query.data.map((item) => <figure key={item.id}><UniversityDirectoryImage src={item.src} alt={item.alt} unavailableLabel={detailUnavailable("صورة الجامعة")} className="aspect-video rounded-xl" /></figure>)}</BalancedCardGrid> : query.data ? <EmptyState className="mt-4" title="لا توجد صور إضافية منشورة حالياً" description="لم تُضف صور إلى معرض هذه الجامعة بعد." /> : null}
+    {query.data?.length ? <BalancedCardGrid columns={{ sm: 2 }} gap={4} className="mt-4">{query.data.map((item) => <figure key={item.id}><UniversityDirectoryImage src={item.src} alt={item.alt} unavailableLabel={detailUnavailable("صورة الجامعة")} className="aspect-video rounded-xl" sizes="(min-width: 640px) 50vw, 100vw" /></figure>)}</BalancedCardGrid> : query.data ? <EmptyState className="mt-4" title="لا توجد صور إضافية منشورة حالياً" description="لم تُضف صور إلى معرض هذه الجامعة بعد." /> : null}
   </>;
 }
 

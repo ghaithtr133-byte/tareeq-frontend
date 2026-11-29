@@ -6,7 +6,7 @@ import { loadUniversityScholarships } from "@/lib/api-client/university-detail-a
 import { ScholarshipDirectoryCard } from "@/components/public/scholarship-directory-card";
 import { nextScholarshipPage, uniqueUniversityScholarships } from "@/lib/university-details";
 import { SkeletonResults } from "@/components/public/content-skeletons";
-import { EmptyState, ErrorState } from "@/components/ui/content-state";
+import { ErrorState } from "@/components/ui/content-state";
 import { BalancedCardGrid } from "@/components/ui/balanced-card-grid";
 import { detailUnavailable } from "@/lib/university-detail-live";
 import { homeMetadataLabel } from "@/lib/homepage-data";
@@ -30,8 +30,10 @@ export function UniversityDetailScholarships({ id, slug, name, country, demo, in
     initialData: initial ? { pages: [initial], pageParams: [1] } : undefined,
   });
   const items = uniqueUniversityScholarships(query.data?.pages ?? [], id, slug);
-  const invalidRelation = query.data?.pages.some((page) => page.items.some((item) => item.universityId !== id || (item.university && item.university.slug !== slug) || (item.status !== undefined && item.status !== "PUBLISHED")));
+  const invalidRelation = query.data?.pages.some((page) => page.items.some((item) => item.universityId !== id || (item.university && item.university.slug !== slug) || (item.status !== undefined && item.status !== "PUBLISHED") || (item.effectiveApplicationStatus ?? item.applicationStatus) !== "OPEN"));
   const failed = invalidRelation || query.isError || query.isFetchNextPageError || (!initial && !query.data && !query.isFetching);
+  const confirmedEmpty = !!initial && initial.pagination.total === 0;
+  if (confirmedEmpty) return null;
   return <section data-university-scholarships aria-labelledby="university-scholarships-title" className="mt-6 rounded-2xl border bg-white p-4 sm:p-5">
     <h2 id="university-scholarships-title" className="text-xl font-bold leading-8 text-primary sm:text-2xl">المنح المرتبطة بهذه الجامعة</h2>
     <p className="mt-2 text-sm leading-7 text-muted-foreground">تختلف شروط الأهلية حسب المنحة؛ ارتباطها بالجامعة لا يعني شمول جميع تخصصاتها.</p>
@@ -41,7 +43,6 @@ export function UniversityDetailScholarships({ id, slug, name, country, demo, in
       country: scholarship.country ?? (country && country.id === scholarship.countryId ? country : null),
       studyLevel: homeMetadataLabel(scholarship.studyLevel) || detailUnavailable("المستوى الدراسي"), fundingType: homeMetadataLabel(scholarship.fundingType) || detailUnavailable("نوع التمويل"),
     }} />)}</BalancedCardGrid> : null}
-    {!failed && query.data && !items.length && !query.hasNextPage ? <EmptyState className="mt-4" title="لا توجد منح مرتبطة منشورة حالياً" description="لم تُنشر منح مرتبطة بهذه الجامعة في الوقت الحالي." /> : null}
     {failed ? <ErrorState className="mt-4" title="تعذّر تحميل المنح المرتبطة" description="يرجى المحاولة مجدداً؛ هذا لا يعني عدم توفر منح." onRetry={() => { void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch()); }} retrying={query.isFetching} /> : null}
     {query.hasNextPage && !query.isFetchNextPageError ? <div className="mt-5 text-center"><button type="button" disabled={query.isFetching} onClick={() => query.fetchNextPage()} className="min-h-11 rounded-lg border border-accent px-5 text-sm font-bold text-primary hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60">{query.isFetchingNextPage ? "جارٍ التحميل…" : "عرض المزيد من المنح"}</button></div> : null}
     <span className="sr-only" role="status">{items.length ? `تم عرض ${items.length} منحة مرتبطة` : ""}</span>

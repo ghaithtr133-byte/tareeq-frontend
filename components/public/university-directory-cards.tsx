@@ -26,7 +26,7 @@ export function DirectoryUniversityCard({ university, demo }: { university: Dire
   const logo = demo && university.id === "demo-university-bucharest" ? "/images/universities/university-of-bucharest.svg" : undefined;
   const original = approvedHomeCardCopy("universities", university.slug, university.nameAr);
   return <Link href={`/universities/${university.slug}`} className={cardClass}>
-    <UniversityDirectoryImage key={university.imageUrl} src={university.imageUrl} alt={university.imageAltAr || university.nameAr} className="aspect-[16/10]" unavailableLabel="صورة الجامعة (غير متوفر حالياً)" />
+    <UniversityDirectoryImage key={university.imageUrl} src={university.imageUrl} alt={university.imageAltAr || university.nameAr} className="aspect-[16/10]" unavailableLabel="صورة الجامعة (غير متوفر حالياً)" sizes="(min-width: 1280px) 24rem, (min-width: 768px) 45vw, 100vw" />
     <div className="relative flex flex-1 flex-col items-center px-5 pb-5 pt-10 text-center">
       <span className="absolute -top-8 flex size-16 items-center justify-center rounded-xl border border-[#E8EDF2] bg-white p-2 shadow-[0_5px_20px_-10px_rgba(8,43,80,0.45)]">
         {logo ? <Image src={logo} alt={`شعار ${university.nameAr}`} width={56} height={56} className="max-h-full w-auto object-contain" /> : <span role="img" aria-label="شعار الجامعة (غير متوفر حالياً)"><GraduationCap className="size-8 text-[#91A6BA]" strokeWidth={1.5} aria-hidden="true" /></span>}
@@ -47,7 +47,7 @@ export function DirectoryScholarshipCard({ scholarship, university, live = false
   const status = scholarship.effectiveApplicationStatus ?? scholarship.applicationStatus;
   return <Link href={`/scholarships/${scholarship.slug}`} className={cardClass}>
     <div className="relative p-2 pb-0">
-      <UniversityDirectoryImage src={university?.imageUrl ?? null} alt={university ? `صورة مرتبطة بـ ${university.nameAr}` : ""} className="aspect-[3/1] rounded-lg lg:aspect-[4/1]" unavailableLabel={live ? "صورة الجامعة (غير متوفر حالياً)" : undefined} />
+      <UniversityDirectoryImage src={university?.imageUrl ?? null} alt={university ? `صورة مرتبطة بـ ${university.nameAr}` : ""} className="aspect-[3/1] rounded-lg lg:aspect-[4/1]" unavailableLabel={live ? "صورة الجامعة (غير متوفر حالياً)" : undefined} sizes="(min-width: 1280px) 22rem, (min-width: 768px) 45vw, 100vw" />
       <span className={`absolute right-4 top-4 rounded-full px-3 py-1 text-xs font-bold ${status === "OPEN" ? "bg-[#F4D889] text-[#082B50]" : "bg-[#E5EAF0] text-[#394E63]"}`}>{status === "OPEN" ? "التقديم مفتوح" : status === "CLOSED" || !live ? "التقديم مغلق" : homeCardText(undefined, "حالة التقديم")}</span>
     </div>
     <div className="flex flex-1 flex-col items-center px-4 pb-3 pt-3 text-center">

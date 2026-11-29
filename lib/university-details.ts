@@ -50,7 +50,7 @@ export function nextScholarshipPage(page: PublicList<Scholarship>) {
 export function uniqueUniversityScholarships(pages: PublicList<Scholarship>[], id: string, slug: string) {
   const seen = new Set<string>();
   return pages.flatMap((page) => page.items).filter((item) => {
-    if ((item.status !== undefined && item.status !== "PUBLISHED") || item.universityId !== id || (item.university && item.university.slug !== slug) || seen.has(item.id)) return false;
+    if ((item.status !== undefined && item.status !== "PUBLISHED") || (item.effectiveApplicationStatus ?? item.applicationStatus) !== "OPEN" || item.universityId !== id || (item.university && item.university.slug !== slug) || seen.has(item.id)) return false;
     seen.add(item.id);
     return true;
   });

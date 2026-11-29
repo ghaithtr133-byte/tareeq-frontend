@@ -65,13 +65,13 @@ test("tuition preserves currency, unknown period, academic year, zero, and missi
   assert.equal(model.programTuition({ amount: 2500, currency: "EUR" }).includes("سنو"), false);
   assert.ok(model.programTuition({ amount: 100, currency: "TRY", period: "فصلي", academicYear: "2026–2027" }).endsWith("TRY · فصلي · 2026–2027"));
 });
-test("scholarships append 3 + 3 + 1, respect metadata, deduplicate, and reject unrelated/unpublished records", () => {
-  const items = Array.from({ length: 7 }, (_, index) => ({ id: `${index}`, universityId: "u1", university: { slug: "university-one" }, status: "PUBLISHED" }));
+test("scholarships append 3 + 3 + 1, respect metadata, deduplicate, and reject unrelated, unpublished or closed records", () => {
+  const items = Array.from({ length: 7 }, (_, index) => ({ id: `${index}`, universityId: "u1", university: { slug: "university-one" }, status: "PUBLISHED", effectiveApplicationStatus: "OPEN" }));
   const pages = [1, 2, 3].map((page) => ({ items: items.slice((page - 1) * 3, page * 3), pagination: { page, limit: 3, total: 7, totalPages: 3 } }));
   assert.equal(model.RELATED_SCHOLARSHIP_BATCH, 3);
   assert.deepEqual(pages.map(model.nextScholarshipPage), [2, 3, undefined]);
   assert.deepEqual([1, 2, 3].map((n) => model.uniqueUniversityScholarships(pages.slice(0, n), "u1", "university-one").length), [3, 6, 7]);
-  const dirty = { ...pages[0], items: [...pages[0].items, items[0], { ...items[0], id: "wrong", universityId: "u2" }, { ...items[0], id: "draft", status: "DRAFT" }, { ...items[0], id: "wrong-slug", university: { slug: "other" } }] };
+  const dirty = { ...pages[0], items: [...pages[0].items, items[0], { ...items[0], id: "wrong", universityId: "u2" }, { ...items[0], id: "draft", status: "DRAFT" }, { ...items[0], id: "closed", effectiveApplicationStatus: "CLOSED" }, { ...items[0], id: "wrong-slug", university: { slug: "other" } }] };
   assert.equal(model.uniqueUniversityScholarships([dirty], "u1", "university-one").length, 3);
   assert.equal(model.uniqueUniversityScholarships(pages, "u2", "other").length, 0);
 });
@@ -81,7 +81,7 @@ test("read-only scholarship bridge uses existing scoped endpoint client, limit 3
   const local = loader({ "@/lib/api-client/public-content": { getScholarships: async (params) => { calls.push(params); return data; } } });
   const { loadUniversityScholarships } = local("lib/api-client/university-detail-actions.ts");
   assert.deepEqual(await loadUniversityScholarships("university-bucharest", 2), { ok: true, data });
-  assert.deepEqual(calls, [{ university: "university-bucharest", page: 2, limit: 3, sort: "newest" }]);
+  assert.deepEqual(calls, [{ university: "university-bucharest", applicationStatus: "OPEN", page: 2, limit: 3, sort: "newest" }]);
   for (const [slug, page] of [["", 1], ["valid", 0], ["valid", 1.5]]) assert.deepEqual(await loadUniversityScholarships(slug, page), { ok: false });
   assert.equal(calls.length, 1);
   const fail = loader({ "@/lib/api-client/public-content": { getScholarships: async () => { throw Error("offline"); } } })("lib/api-client/university-detail-actions.ts");
@@ -161,7 +161,8 @@ test("related scholarship component preserves successful empty section, isolates
   assert.ok(failed.includes("إعادة المحاولة"));
   assert.ok(failed.includes("هذا لا يعني عدم توفر منح"));
   state = { data: { pages: [{ items: [], pagination: { page: 1, totalPages: 0 } }] } };
-  assert.ok(render().includes("لا توجد منح مرتبطة منشورة حالياً"));
+  const emptyInitial = { items: [], pagination: { page: 1, limit: 3, total: 0, totalPages: 0 } };
+  assert.equal(renderToStaticMarkup(React.createElement(UniversityDetailScholarships, { ...props, initial: emptyInitial })), "");
   for (const count of [1, 2, 3]) {
     state = { data: { pages: pages.slice(0, count) }, hasNextPage: count < 3 };
     const html = render();

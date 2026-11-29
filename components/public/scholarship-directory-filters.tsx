@@ -30,7 +30,7 @@ const controlClass =
   "h-11 w-full min-w-0 rounded-lg border border-[#DCE4EC] bg-white text-sm text-primary placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 const standardControlClass = `${controlClass} px-3`;
 const searchControlClass = `${controlClass} pl-3 pr-10`;
-const advancedLabelClass = "grid min-w-0 gap-2 text-xs font-bold text-muted-foreground lg:max-w-64";
+const advancedLabelClass = "grid min-w-0 w-full gap-2 text-xs font-bold text-muted-foreground";
 const labels: Record<ScholarshipFilterKey, string> = {
   search: "البحث",
   country: "الدولة",
@@ -188,7 +188,7 @@ export function ScholarshipDirectoryFilters({
           </button>
         </div>
         <div id="scholarship-advanced" hidden={!advanced}>
-          <div className="mt-3 grid w-full min-w-0 gap-3 border-t border-[#E7ECF2] pt-4 sm:grid-cols-2 lg:grid-cols-3 lg:justify-items-start xl:grid-cols-6">
+          <div className="mt-3 grid w-full min-w-0 gap-3 border-t border-[#E7ECF2] pt-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
             <label
               htmlFor="scholarships-university"
               className={advancedLabelClass}
@@ -231,7 +231,7 @@ export function ScholarshipDirectoryFilters({
               }
               className="justify-self-start self-end"
             />
-            <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-6">
+            <div className="col-span-full flex flex-wrap gap-2">
               {/* <button
                 type="submit"
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-bold text-primary"
