@@ -1,7 +1,7 @@
 import type { CountryInformationItem } from "@/components/public/country-information";
 import type { CountryStudyGuidePanel } from "@/components/public/country-study-guide";
 import { homeCardText } from "@/lib/homepage-card-content";
-import type { Country } from "@/lib/api-client/public-content";
+import type { Country, CountryStudyGuideSection } from "@/lib/api-client/public-content";
 
 export const countryFactTitles = ["لغة الدراسة", "التكاليف الدراسية", "متطلبات القبول", "مواعيد التقديم"] as const;
 
@@ -20,25 +20,26 @@ export function countryInformation(country: Country): CountryInformationItem[] {
   ];
 }
 
-const approvedCountryNames: Record<string, string> = {
-  romania: "رومانيا", turkey: "تركيا", poland: "بولندا", hungary: "المجر",
-  malaysia: "ماليزيا", cyprus: "قبرص", "united-kingdom": "بريطانيا",
-};
+const guideSections: Array<{ section: CountryStudyGuideSection; title: string }> = [
+  { section: "ACADEMIC_SYSTEM", title: "نظام الدراسة والتخصصات" },
+  { section: "ADMISSION_DOCUMENTS", title: "القبول والوثائق المطلوبة" },
+  { section: "COSTS_STUDENT_LIFE", title: "التكاليف والحياة الطلابية" },
+];
 
-/** Existing approved preparation copy; no fees, dates, languages or eligibility claims. */
+/** Presentation-only Demo content; Live records use the published studyGuide entries below. */
 export function approvedCountryGuide(name: string): CountryStudyGuidePanel[] {
   return [
-    { title: "نظام الدراسة والتخصصات", introduction: `في نموذج التخطيط للدراسة في ${name}، ابدأ بتحديد المرحلة والتخصص ثم قارن لغة التدريس والمقررات، بدل الاكتفاء باسم الجامعة.`, steps: ["أنشئ قائمة قصيرة بالتخصصات، وسجّل المرحلة ولغة التدريس من صفحة كل تخصص.", "قارن محتوى المقررات وطريقة الدراسة، ثم احفظ رابط المصدر وتاريخ مراجعته."] },
-    { title: "القبول والوثائق المطلوبة", introduction: `جهّز ملف متابعة للتخصصات التي تهتم بها في ${name}، دون افتراض أن جميع الجامعات تطلب الوثائق نفسها.`, steps: ["انسخ قائمة الوثائق من صفحة القبول الخاصة بالتخصص والمرحلة الدراسية، وحدّد ما يحتاج إلى ترجمة أو مراجعة وفق المصدر نفسه.", "دوّن أسئلة إثبات اللغة وطريقة إرسال الملف، وتحقق من الإجابات لدى الجامعة قبل تقديم أي مستند."] },
-    { title: "التكاليف والحياة الطلابية", introduction: `ابنِ نموذج ميزانية لوجهتك في ${name} بعد اختيار المدينة والتخصص. لا يتضمن العرض أرقامًا مالية معتمدة.`, steps: ["افصل الرسوم الدراسية للتخصص عن السكن والنقل والمعيشة، وسجّل العملة والفترة والسنة لكل سعر موثّق.", "راجع ما تغطيه المنحة إن وجدت، وما يبقى على الطالب، قبل مقارنة الميزانيات أو دفع أي رسوم."] },
+    { section: "ACADEMIC_SYSTEM", title: "نظام الدراسة والتخصصات", content: `في نموذج التخطيط للدراسة في ${name}، ابدأ بتحديد المرحلة والتخصص ثم قارن لغة التدريس والمقررات، بدل الاكتفاء باسم الجامعة.` },
+    { section: "ADMISSION_DOCUMENTS", title: "القبول والوثائق المطلوبة", content: `جهّز ملف متابعة للتخصصات التي تهتم بها في ${name}، دون افتراض أن جميع الجامعات تطلب الوثائق نفسها.` },
+    { section: "COSTS_STUDENT_LIFE", title: "التكاليف والحياة الطلابية", content: `ابنِ نموذج ميزانية لوجهتك في ${name} بعد اختيار المدينة والتخصص. لا يتضمن العرض أرقامًا مالية معتمدة.` },
   ];
 }
 
-export function unavailableCountryGuide(slug: string, name: string): CountryStudyGuidePanel[] {
-  const identified = Object.hasOwn(approvedCountryNames, slug) && approvedCountryNames[slug] === name;
-  return approvedCountryGuide(name).map((panel) => ({
-    title: homeCardText(undefined, panel.title),
-    introduction: homeCardText(undefined, "إرشادات الدراسة", identified ? panel.introduction : undefined),
-    steps: identified ? panel.steps.map((step) => homeCardText(undefined, "خطوات التحضير", step)) : [homeCardText(undefined, "خطوات التحضير")],
-  }));
+/** Map only the fixed, published public-study-guide sections; no copy is inferred from detailsAr. */
+export function countryStudyGuide(country: Country): CountryStudyGuidePanel[] {
+  const entries = country.studyGuide ?? [];
+  return guideSections.flatMap(({ section, title }) => {
+    const entry = entries.find((item) => item.section === section && item.titleAr.trim() && item.bodyAr.trim());
+    return entry ? [{ section, title: entry.titleAr, content: entry.bodyAr }] : [];
+  });
 }

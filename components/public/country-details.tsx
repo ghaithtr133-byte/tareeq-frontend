@@ -14,7 +14,7 @@ import { innerPageHero } from "@/lib/inner-page-hero";
 import type { DemoCountryDetails } from "@/lib/mocks/country-details-fixtures";
 import { CountryStudyGuide } from "@/components/public/country-study-guide";
 import { CountryInformation, type CountryInformationItem } from "@/components/public/country-information";
-import { completeCountryFacts, unavailableCountryGuide } from "@/lib/country-detail-content";
+import { completeCountryFacts, countryStudyGuide } from "@/lib/country-detail-content";
 import { homeCardText } from "@/lib/homepage-card-content";
 import { EmptyState, ErrorState } from "@/components/ui/content-state";
 import type { CountryFaqResult } from "@/lib/api-client/country-details";
@@ -27,7 +27,7 @@ export function CountryDetails({ country, demoDetails, overviewImage, informatio
   const summary = introduction !== overview ? introduction : "";
   const countryQuery = new URLSearchParams({ country: country.slug }).toString();
   const facts = completeCountryFacts(information ?? demoDetails?.facts ?? []);
-  const guide = demoDetails?.guide ?? unavailableCountryGuide(country.slug, country.nameAr);
+  const guide = demoDetails?.guide ?? countryStudyGuide(country);
   const faqs = demoDetails?.faqs ?? faqResult?.items ?? [];
   const showFaq = demoDetails ? faqs.length > 0 : faqResult?.kind !== "empty";
   return <main className="bg-[#F8FAFC] text-[#082B50]">

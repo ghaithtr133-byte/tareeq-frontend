@@ -18,6 +18,8 @@ import { isPublicDemoMode } from "@/lib/public-content-mode";
 export type PublicationStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 export type FeaturedFilter = "true" | "false";
 export type ScholarshipApplicationStatus = "OPEN" | "CLOSED";
+export type CountryStudyGuideSection = "ACADEMIC_SYSTEM" | "ADMISSION_DOCUMENTS" | "COSTS_STUDENT_LIFE";
+export type CountryStudyGuideEntry = { id: string; section: CountryStudyGuideSection | null; titleAr: string; bodyAr: string; displayOrder: number };
 
 export type Pagination = {
   page: number;
@@ -51,6 +53,7 @@ export type Country = {
   tuitionSummaryAr?: string | null;
   admissionSummaryAr?: string | null;
   applicationDatesSummaryAr?: string | null;
+  studyGuide?: CountryStudyGuideEntry[];
   displayOrder: number;
   status: PublicationStatus;
   createdAt: string;

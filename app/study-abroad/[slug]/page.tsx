@@ -28,8 +28,8 @@ export default async function DestinationPage({ params }: Props) {
   let country;
   try { country = await getPublishedCountry(slug); } catch (error) { if (error instanceof ApiError && error.status === 404) notFound(); }
   if (!country) return <main className="bg-[#F8FAFC] py-10"><Container><ErrorState title="يتعذر تحميل معلومات الدولة حالياً" description="يرجى المحاولة مجدداً؛ لم نعرض بيانات تجريبية بدلاً من المحتوى المنشور." variant="section" action={<a href={`/study-abroad/${encodeURIComponent(slug)}`}>إعادة المحاولة</a>} /></Container></main>;
-  // Facts and guide lack structured API fields. Country-specific FAQs do have
-  // a documented endpoint; failures remain isolated from the country content.
+  // Facts and the three fixed study-guide sections are included in the published country response.
+  // Country-specific FAQ failures remain isolated from the country content.
   const demoDetails = isPublicDemoMode() ? (await import("@/lib/mocks/country-details-fixtures")).getDemoCountryDetails(country) : null;
   // Overview media is optional. Live uses only the documented country field;
   // publication attribution is not part of that contract, so none is invented.

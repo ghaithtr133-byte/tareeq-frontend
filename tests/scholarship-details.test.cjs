@@ -122,12 +122,13 @@ test("Live Scholarship FAQ section is omitted only for a confirmed empty first p
   assert.ok(render(scholarship, false, { liveFaq: { ok: false } }).includes("data-scholarship-faq"));
 });
 
-test("open Demo renders three triggers and one associated form with clearly fictional rich content", () => {
+test("open Demo renders three triggers and one associated form without removed detail sections", () => {
   const html = render(scholarship, true, { extras: getDemoScholarshipDetails(scholarship.slug), media: { src: "/images/trust/library-globe.jpg", alt: "صورة توضيحية" } });
   assert.equal((html.match(/aria-controls="scholarship-assistance-dialog"/g) ?? []).length, 3);
   assert.equal((html.match(/<form /g) ?? []).length, 1);
   assert.equal((html.match(/<dialog /g) ?? []).length, 1);
-  for (const text of ["نبذة عن المنحة", "مزايا المنحة", "شروط التقديم", "خطوات التقديم", "أمثلة خيالية", "الموعد غير محدد", scholarship.titleAr]) assert.ok(html.includes(text), text);
+  for (const text of ["نبذة عن المنحة", "شروط التقديم", "عرض تجريبي", "الموعد غير محدد", scholarship.titleAr]) assert.ok(html.includes(text), text);
+  for (const text of ["مزايا المنحة", "خطوات التقديم", "متطلبات الأهلية", "الوثائق المطلوبة"]) assert.equal(html.includes(text), false, text);
   assert.ok(html.includes('/images/trust/library-globe.jpg'));
   assert.ok(html.indexOf('id="scholarship-primary-assistance"') < html.indexOf('id="scholarship-about"'));
   for (const id of ["scholarship-context-cta", "scholarship-closing-cta"]) assert.ok(html.includes(`id="${id}"`), "Sticky assistance visibility targets remain intact");
@@ -140,7 +141,7 @@ test("Live ignores Demo extras/media, preserves paragraphs, and renders only ver
   assert.ok(html.includes("وصف حقيقي\n\nفقرة أخرى"));
   assert.ok(html.includes("شروط منشورة\nوليست قائمة"));
   for (const text of ["demo-only.jpg", "مثال توضيحي:", "مسار توضيحي خيالي"]) assert.equal(html.includes(text), false, text);
-  for (const text of ["مزايا المنحة", "خطوات التقديم", "تغطية الرسوم الدراسية (غير متوفر حالياً)", "الوثائق المطلوبة (غير متوفر حالياً)", "خطوة التقديم الأولى (غير متوفر حالياً)", "صورة المنحة (غير متوفر حالياً)"]) assert.ok(html.includes(text), text);
+  for (const text of ["مزايا المنحة", "خطوات التقديم", "تغطية الرسوم الدراسية (غير متوفر حالياً)", "الوثائق المطلوبة (غير متوفر حالياً)", "خطوة التقديم الأولى (غير متوفر حالياً)"]) assert.equal(html.includes(text), false, text);
 });
 
 test("scholarship information appears only in the preserved summary, not above the main image", () => {
@@ -247,37 +248,33 @@ test("Detail source guard rejects Admin, unsafe and credential URLs; closed reco
   assert.equal(source.includes(">التقديم الرسمي<"), false);
 });
 
-test("Live detail media and partial content keep all approved slots without borrowing Demo benefits, dates, images or documents", () => {
+test("Live detail media and partial content preserve only Admin summary and requirements without borrowing Demo content", () => {
   const data = detailHelpers.parseScholarshipDetail({ ...projected, descriptionAr: "وصف مالي من المصدر لا يحوّل إلى مزايا", requirementsAr: "المتطلبات الأصلية المنشورة", fundingType: "GOVERNMENT_FUNDED", studyLevel: "BACHELOR_MASTER_PHD" }, projected.slug);
   const html = render(data, false, { extras: getDemoScholarshipDetails(scholarship.slug), media: { src: "/not-for-live.jpg", alt: "Demo" } });
-  for (const text of ["بكالوريوس، ماجستير، دكتوراه", "تمويل حكومي", "مزايا المنحة", "المتطلبات الأصلية المنشورة", "خطوات التقديم", "https://media.example.test/scholarship.jpg", 'alt="صورة المنحة الحقيقية"']) assert.ok(html.includes(text), text);
+  for (const text of ["بكالوريوس، ماجستير، دكتوراه", "تمويل حكومي", "المتطلبات الأصلية المنشورة", "https://media.example.test/scholarship.jpg", 'alt="صورة المنحة الحقيقية"']) assert.ok(html.includes(text), text);
+  for (const text of ["مزايا المنحة", "خطوات التقديم", "تغطية الرسوم الدراسية (غير متوفر حالياً)", "خطوة التقديم الأولى (غير متوفر حالياً)"]) assert.equal(html.includes(text), false, text);
   assert.equal(html.includes("تمويل حكومي كامل"), false);
   assert.equal(html.includes("not-for-live"), false);
   assert.equal(html.includes("مثال توضيحي"), false);
   assert.equal(html.includes("الجامعة / الجهة"), false, "A government scholarship need not have a university");
-  const benefits = html.slice(html.indexOf("مزايا المنحة"), html.indexOf("شروط التقديم"));
-  assert.equal(benefits.includes("وصف مالي من المصدر"), false);
-  assert.equal((benefits.match(/غير متوفر حالياً/g) ?? []).length, 4);
-  assert.ok(html.includes("grid-cols-2 gap-4 sm:grid-cols-4"));
   assert.ok(html.includes("lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]"));
   const partial = detailHelpers.parseScholarshipDetail({ ...projected, titleAr: null, descriptionAr: null, requirementsAr: null, studyLevel: null, fundingType: null, imageUrl: "javascript:alert(1)", verifiedDeadline: "2026-02-31T00:00:00Z" }, projected.slug);
   const missing = render(partial, false);
-  for (const label of ["اسم المنحة", "نبذة المنحة", "شروط التقديم", "نوع التمويل", "المستوى الدراسي", "صورة المنحة", "موعد التقديم"]) assert.ok(missing.includes(`${label} (غير متوفر حالياً)`), label);
+  for (const label of ["اسم المنحة", "نبذة المنحة", "نوع التمويل", "المستوى الدراسي", "صورة المنحة", "موعد التقديم"]) assert.ok(missing.includes(`${label} (غير متوفر حالياً)`), label);
+  assert.equal(missing.includes("شروط التقديم (غير متوفر حالياً)"), false);
 });
 
-test("Verified public structured scholarship items populate the existing benefit, requirement and application-step sections", () => {
+test("Structured legacy scholarship items are ignored by the simplified public detail", () => {
   const data = detailHelpers.parseScholarshipDetail({ ...projected,
     benefitsAr: ["تغطية منشورة", " ", "تغطية منشورة"],
     requirementItemsAr: ["وثيقة منشورة"],
     applicationStepsAr: ["الخطوة المنشورة الأولى", "الخطوة المنشورة الثانية"],
   }, projected.slug);
-  assert.deepEqual(data.benefitsAr, ["تغطية منشورة"]);
-  assert.deepEqual(data.requirementItemsAr, ["وثيقة منشورة"]);
-  assert.deepEqual(data.applicationStepsAr, ["الخطوة المنشورة الأولى", "الخطوة المنشورة الثانية"]);
+  assert.equal(data.benefitsAr, undefined);
+  assert.equal(data.requirementItemsAr, undefined);
+  assert.equal(data.applicationStepsAr, undefined);
   const html = render(data, false);
-  for (const text of [...data.benefitsAr, ...data.requirementItemsAr, ...data.applicationStepsAr, "خطوات تقديم منشورة."]) assert.ok(html.includes(text), text);
-  assert.equal(html.includes("تغطية الرسوم الدراسية (غير متوفر حالياً)"), false);
-  assert.equal(html.includes("خطوة التقديم الأولى (غير متوفر حالياً)"), false);
+  for (const text of ["تغطية منشورة", "وثيقة منشورة", "الخطوة المنشورة الأولى", "خطوات تقديم منشورة."]) assert.equal(html.includes(text), false, text);
 });
 
 test("Published detail adapter uses the existing client and only necessary bounded real relationship lookups", async () => {

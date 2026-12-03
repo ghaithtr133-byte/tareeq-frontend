@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft, Bookmark, Building2, CalendarDays, Check, CircleHelp, ClipboardList, Coins, Diamond, ExternalLink, FileText, GraduationCap, Info, ShieldCheck, Star } from "lucide-react";
+import { ArrowLeft, Bookmark, Building2, CalendarDays, CircleHelp, ClipboardList, Coins, ExternalLink, FileText, GraduationCap, Info, ShieldCheck, Star } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { ScholarshipCountryFlag } from "@/components/public/scholarship-country-flag";
 import { ScholarshipAssistance, ScholarshipAssistanceButton } from "@/components/public/scholarship-assistance";
@@ -12,7 +12,7 @@ import { ConsultationCta, consultationActionClass } from "@/components/public/co
 import { innerPageHero } from "@/lib/inner-page-hero";
 import { ScholarshipDetailImage } from "@/components/public/scholarship-detail-image";
 import { directoryApplicationStatus, directoryScholarshipLabel, scholarshipUnavailable } from "@/lib/scholarship-directory-live";
-import { scholarshipDetailSource, unavailableScholarshipBenefits, unavailableScholarshipRequirements, unavailableScholarshipSteps, type ScholarshipDetailRecord } from "@/lib/scholarship-detail-live";
+import { scholarshipDetailSource, type ScholarshipDetailRecord } from "@/lib/scholarship-detail-live";
 import { HomeSectionError } from "@/components/home/home-section-error";
 import { ScholarshipLiveFaq } from "@/components/public/scholarship-live-faq";
 import { DetailFaqLayout } from "@/components/public/detail-faq-layout";
@@ -30,10 +30,6 @@ function Information({ items }: { items: InfoItem[] }) {
 
 function SectionHeading({ children, icon, id }: { children: ReactNode; icon: ReactNode; id?: string }) {
   return <h2 id={id} className="mb-3 flex items-center gap-2.5 text-lg font-bold leading-8 text-primary sm:text-xl"><span className="shrink-0 text-[#B88C3F]">{icon}</span>{children}</h2>;
-}
-
-function CheckList({ items }: { items: string[] }) {
-  return <ul className="grid gap-x-5 gap-y-2 sm:grid-cols-2">{items.map((item) => <li key={item} className="flex items-start gap-2 text-sm leading-7 text-muted-foreground"><span className="mt-1.5 grid size-4 shrink-0 place-items-center rounded-full bg-[#BD9347] text-white"><Check className="size-3" aria-hidden="true" /></span>{item}</li>)}</ul>;
 }
 
 export function ScholarshipDetails({ scholarship, demo, extras, media, liveFaq }: {
@@ -54,12 +50,8 @@ export function ScholarshipDetails({ scholarship, demo, extras, media, liveFaq }
   const external = scholarshipOfficialLink(scholarshipDetailSource(scholarship.officialSourceUrl), allowed ? detail?.applicationUrl : undefined);
   const deadline = scholarshipDeadline(scholarship.verifiedDeadline);
   const status = <span className={open ? "text-[#14783D]" : "text-[#5C6573]"}>{statusLabel}</span>;
-  const description = detail?.descriptionAr ?? (scholarship.descriptionAr || scholarshipUnavailable("نبذة المنحة"));
-  const publishedBenefits = scholarship.benefitsAr ?? [], publishedRequirements = scholarship.requirementItemsAr ?? [], publishedSteps = scholarship.applicationStepsAr ?? [];
-  const benefits = demo ? detail?.benefits ?? [] : publishedBenefits.length ? publishedBenefits : unavailableScholarshipBenefits;
-  const requirements = demo ? detail?.requirements ?? [] : publishedRequirements.length ? publishedRequirements : unavailableScholarshipRequirements;
-  const steps = demo ? detail?.steps ?? [] : publishedSteps.length ? publishedSteps : unavailableScholarshipSteps;
-  const hasPublishedSteps = !demo && publishedSteps.length > 0;
+  const description = demo ? detail?.descriptionAr ?? scholarship.descriptionAr : scholarship.descriptionAr;
+  const requirements = demo ? detail?.requirementsAr ?? scholarship.requirementsAr : scholarship.requirementsAr;
   const items: InfoItem[] = [
     { label: "الدولة", value: scholarship.country ? <Link href={`/study-abroad/${scholarship.country.slug}`} className="inline-flex items-center gap-2 rounded-sm hover:underline"><ScholarshipCountryFlag slug={scholarship.country.slug} name={scholarship.country.nameAr} />{scholarship.country.nameAr}</Link> : demo ? "غير محددة" : <span className="inline-flex items-center gap-2"><ScholarshipCountryFlag slug="" name="الدولة" />{scholarshipUnavailable("الدولة")}</span>, icon: <Building2 className="size-4" aria-hidden="true" /> },
     ...(scholarship.university ? [{ label: "الجامعة / الجهة", value: <Link href={`/universities/${scholarship.university.slug}`} className="rounded-sm hover:underline">{scholarship.university.nameAr}</Link>, icon: <Building2 className="size-4" aria-hidden="true" /> }] : !demo && scholarship.universityId ? [{ label: "الجامعة / الجهة", value: scholarshipUnavailable("الجامعة"), icon: <Building2 className="size-4" aria-hidden="true" /> }] : []),
@@ -97,12 +89,10 @@ export function ScholarshipDetails({ scholarship, demo, extras, media, liveFaq }
           </aside>
 
           <article className="order-3 min-w-0 rounded-xl border border-[#E2EAF2] bg-white px-4 py-4 shadow-[0_3px_14px_-8px_rgba(8,43,80,0.18)] sm:px-6 sm:py-5 lg:col-start-2 lg:row-start-2 lg:rounded-t-none lg:border-t-0">
-            {demo ? <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900">عرض تجريبي: المعلومات والصور توضيحية، ولا تمثل إعلاناً رسمياً. المزايا والشروط الإضافية والخطوات أمثلة خيالية فقط.</p> : null}
+            {demo ? <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900">عرض تجريبي: المعلومات والصور توضيحية، ولا تمثل إعلاناً رسمياً.</p> : null}
             <section aria-labelledby="scholarship-about"><div id="scholarship-about"><SectionHeading icon={<FileText className="size-5" aria-hidden="true" />}>نبذة عن المنحة</SectionHeading></div><p className="whitespace-pre-line text-sm leading-8 text-muted-foreground sm:text-base">{description}</p></section>
-            {benefits.length ? <section className="mt-5 border-t border-[#E6ECF3] pt-5"><SectionHeading icon={<Diamond className="size-5" aria-hidden="true" />}>مزايا المنحة</SectionHeading><CheckList items={benefits} /></section> : null}
-            <section className="mt-5 border-t border-[#E6ECF3] pt-5"><SectionHeading icon={<ClipboardList className="size-5" aria-hidden="true" />}>شروط التقديم</SectionHeading><p className="whitespace-pre-line text-sm leading-8 text-muted-foreground sm:text-base">{detail?.requirementsAr ?? (scholarship.requirementsAr || (demo ? "لم تُنشر متطلبات إضافية لهذه المنحة." : scholarshipUnavailable("شروط التقديم")))}</p>{requirements.length ? <div className="mt-3"><CheckList items={requirements} /></div> : null}</section>
+            <section className="mt-5 border-t border-[#E6ECF3] pt-5"><SectionHeading icon={<ClipboardList className="size-5" aria-hidden="true" />}>شروط التقديم</SectionHeading><p className="whitespace-pre-line text-sm leading-8 text-muted-foreground sm:text-base">{requirements}</p></section>
             {allowed || (!demo && applicationStatus === null) ? <ConsultationCta id="scholarship-context-cta" variant="contextual" className="mt-4" titleId="scholarship-context-title" title="مو متأكد إذا كنت تستوفي شروط المنحة؟" description="فريقنا جاهز لمراجعة استفسارك ومساعدتك في فهم متطلبات التقديم." action={allowed ? <ScholarshipAssistanceButton className={consultationActionClass}>احصل على مساعدة</ScholarshipAssistanceButton> : <span role="button" aria-disabled="true" className={consultationActionClass}>طلب المساعدة غير متاح حالياً</span>} /> : null}
-            {steps.length ? <section className="mt-5 border-t border-[#E6ECF3] pt-5"><SectionHeading icon={<ClipboardList className="size-5" aria-hidden="true" />}>خطوات التقديم</SectionHeading><p className="mb-3 text-xs leading-6 text-muted-foreground">{demo ? "مسار توضيحي خيالي، وليس تعليمات تقديم رسمية." : hasPublishedSteps ? "خطوات تقديم منشورة." : scholarshipUnavailable("تعليمات التقديم الرسمية")}</p><ol className="grid grid-cols-2 gap-4 sm:grid-cols-4">{steps.map((step, index) => <li key={step} className="flex items-start gap-2 text-xs leading-6 text-primary"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#173F6B] font-bold text-white" aria-hidden="true">{index + 1}</span>{step}</li>)}</ol></section> : null}
             {showFaq ? <section data-scholarship-faq className="mt-5 border-t border-[#E6ECF3] pt-5" aria-labelledby="scholarship-faq-title"><SectionHeading id="scholarship-faq-title" icon={<CircleHelp className="size-5" aria-hidden="true" />}>الأسئلة الشائعة عن المنحة</SectionHeading><DetailFaqLayout><ScholarshipLiveFaq slug={scholarship.slug} initial={liveFaq ?? { ok: false }} /></DetailFaqLayout></section> : null}
           </article>
         </div>

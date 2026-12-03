@@ -66,8 +66,13 @@ test("every Demo country has associated facts/FAQs and its own image and filtere
   }
 });
 
-test("Live renders only real fields, including the published nested student facts, never Demo facts/FAQ", async () => {
-  const country = { ...data.publicDemoContent.countries[1], slug: "تركيا-الدراسة", introductionAr: "نص واحد", detailsAr: "نص واحد", imageUrl: null, studentFacts: { studyLanguageAr: "لغة منشورة", tuitionSummaryAr: "رسوم منشورة", admissionSummaryAr: "قبول منشور", applicationDatesSummaryAr: "مواعيد منشورة" } };
+test("Live renders only real fields, including the published nested student facts and fixed study-guide sections", async () => {
+  const guide = [
+    { id: "guide-1", section: "ACADEMIC_SYSTEM", titleAr: "النظام الأكاديمي المنشور", bodyAr: "محتوى النظام المنشور", displayOrder: 0 },
+    { id: "guide-2", section: "ADMISSION_DOCUMENTS", titleAr: "الوثائق المنشورة", bodyAr: "محتوى الوثائق المنشور", displayOrder: 1 },
+    { id: "guide-3", section: "COSTS_STUDENT_LIFE", titleAr: "الحياة الطلابية المنشورة", bodyAr: "محتوى الحياة الطلابية المنشور", displayOrder: 2 },
+  ];
+  const country = { ...data.publicDemoContent.countries[1], slug: "تركيا-الدراسة", introductionAr: "نص واحد", detailsAr: "نص واحد", imageUrl: null, studentFacts: { studyLanguageAr: "لغة منشورة", tuitionSummaryAr: "رسوم منشورة", admissionSummaryAr: "قبول منشور", applicationDatesSummaryAr: "مواعيد منشورة" }, studyGuide: guide };
   const html = renderToStaticMarkup(await route(false, country).default(props));
   assert.equal((html.match(/نص واحد/g) ?? []).length, 1);
   assert.equal(html.includes('id="country-information-title"'), true);
@@ -78,6 +83,7 @@ test("Live renders only real fields, including the published nested student fact
   assert.equal(html.includes("خطة بحث توضيحية"), false);
   assert.equal(html.includes("التركية أو الإنجليزية"), false);
   for (const text of ["لغة منشورة", "رسوم منشورة", "قبول منشور", "مواعيد منشورة"]) assert.ok(html.includes(text), text);
+  for (const item of guide) { assert.ok(html.includes(item.titleAr)); assert.ok(html.includes(item.bodyAr)); }
   assert.ok(html.includes(`/universities?${new URLSearchParams({ country: country.slug })}`));
   const metadata = await route(false, country).generateMetadata(props);
   assert.equal(metadata.description, country.seoDescriptionAr);
@@ -221,7 +227,7 @@ test("country CTA reuses the readable shared overlay and keeps the secondary act
 
 test("Study guide preserves its section on empty data and keeps all available panels visible", () => {
   const { CountryStudyGuide } = loader(boundary)("components/public/country-study-guide.tsx");
-  const empty = renderToStaticMarkup(React.createElement(CountryStudyGuide, { countryName: "تركيا", panels: [{ title: "غير متاح", introduction: " ", steps: [" "] }] }));
+  const empty = renderToStaticMarkup(React.createElement(CountryStudyGuide, { countryName: "تركيا", panels: [{ section: "ACADEMIC_SYSTEM", title: "غير متاح", content: " " }] }));
   assert.ok(empty.includes('id="country-guide-title"'));
   assert.ok(empty.includes("محتوى الدليل غير متاح حالياً"));
   const panels = fixtures.getDemoCountryDetails(data.publicDemoContent.countries[1]).guide;
@@ -254,7 +260,7 @@ test("Country information keeps all four original slots for zero to four availab
 test("Student facts and guide have distinct content, never extract unsupported facts from detailsAr", async () => {
   for (const country of data.publicDemoContent.countries) {
     const details = fixtures.getDemoCountryDetails(country);
-    const guideText = details.guide.map((panel) => [panel.introduction, ...panel.steps].join(" ")).join(" ");
+    const guideText = details.guide.map((panel) => panel.content).join(" ");
     for (const fact of details.facts) {
       assert.ok(fact.value.length < 110);
       assert.equal(guideText.includes(fact.value), false);
@@ -272,14 +278,14 @@ test("Student facts and guide have distinct content, never extract unsupported f
     assert.equal(fragment.includes("مارس ٢٠٢٧"), false);
     assert.equal(fragment.includes("الرومانية أو الإنجليزية بحسب التخصص التجريبي"), false);
   }
-  assert.ok(guide.includes("غير متوفر حالياً"));
+  assert.ok(guide.includes("محتوى الدليل غير متاح حالياً"));
   assert.ok(html.includes("مقدمة الدولة (غير متوفر حالياً)"));
   assert.ok(html.includes("صورة الدولة (غير متوفر حالياً)"));
-  const { completeCountryFacts, unavailableCountryGuide } = loader()("lib/country-detail-content.ts");
+  const { completeCountryFacts, countryStudyGuide } = loader()("lib/country-detail-content.ts");
   const mapped = completeCountryFacts([{ title: "لغة الدراسة", value: "لغة موثقة" }]);
   assert.equal(mapped[0].value, "لغة موثقة");
   assert.equal(mapped.length, 4);
-  assert.equal(unavailableCountryGuide("romania", "دولة مختلفة")[0].introduction, "إرشادات الدراسة (غير متوفر حالياً)");
+  assert.deepEqual(countryStudyGuide({ ...country, studyGuide: [] }), []);
 });
 
 test("Country FAQs use only the canonical current-country endpoint; empty, invalid scopes and failures are isolated", async () => {

@@ -1,12 +1,13 @@
 import { BookOpen, ClipboardList, Wallet } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { EmptyState } from "@/components/ui/content-state";
+import type { CountryStudyGuideSection } from "@/lib/api-client/public-content";
 
-export type CountryStudyGuidePanel = { title: string; introduction: string; steps: string[] };
+export type CountryStudyGuidePanel = { section: CountryStudyGuideSection; title: string; content: string };
 const icons = [BookOpen, ClipboardList, Wallet];
 
 export function CountryStudyGuide({ countryName, panels, demo = false }: { countryName: string; panels: readonly CountryStudyGuidePanel[]; demo?: boolean }) {
-  const available = panels.filter((panel) => panel.introduction.trim() || panel.steps.some((step) => step.trim()));
+  const available = panels.filter((panel) => typeof panel.content === "string" && panel.content.trim());
   return <section aria-labelledby="country-guide-title" className="py-6 sm:py-8">
     <Container>
       <h2 id="country-guide-title" className="text-2xl font-bold leading-[1.5] sm:text-3xl">دليلك للدراسة في {countryName}</h2>
@@ -19,8 +20,7 @@ export function CountryStudyGuide({ countryName, panels, demo = false }: { count
             <span className="min-w-0 flex-1">{panel.title}</span>
           </div>
           <div className="space-y-3 border-t border-[#E2E8EF] p-4 text-sm leading-8 text-[#52647A]">
-            {panel.introduction.trim() ? <p>{panel.introduction}</p> : null}
-            {panel.steps.some((step) => step.trim()) ? <ul className="list-disc space-y-2 ps-5 marker:text-[#A47B2D]">{panel.steps.filter((step) => step.trim()).map((step) => <li key={step}>{step}</li>)}</ul> : null}
+            <p className="whitespace-pre-line">{panel.content}</p>
           </div>
         </article>; })}
       </div>
