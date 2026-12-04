@@ -168,11 +168,19 @@ test("all five published service CTAs use scoped navy/gold interactions and reta
 
 const live = load("lib/services-directory-live.ts");
 const liveList = (items = [], page = 1, total = items.length) => ({ items, pagination: { page, limit: 5, total, totalPages: Math.ceil(total / 5) } });
-const liveService = { id: "live-service", slug: "real-service-slug", titleAr: "خدمة منشورة", summaryAr: "ملخص حقيقي", descriptionAr: "تفصيل حقيقي", imageUrl: "https://media.example.test/service.jpg", imageAltAr: "صورة الخدمة المنشورة", displayOrder: 3 };
+const liveService = { id: "live-service", slug: "real-service-slug", titleAr: "خدمة منشورة", summaryAr: "ملخص حقيقي", descriptionAr: "تفصيل حقيقي", imageUrl: "https://media.example.test/service.jpg", imageAltAr: "صورة الخدمة المنشورة", displayOrder: 3, featured: true };
 function liveRoute(data = liveList([liveService]), failure) {
   const calls = [];
   const scoped = loader({ ...ui, "@/lib/public-content-mode": { isPublicDemoMode: () => false }, "@/lib/api-client/server-client": { serverApiClient: { get: async (url, options) => {
-    calls.push({ url, params: options.params }); if (failure) throw failure; return { data: { success: true, data } };
+    calls.push({ url, params: options.params });
+    if (failure) throw failure;
+    const params = options.params ?? {};
+    const isMatchingPage = data?.pagination?.page === (params.page ?? 1);
+    if (!isMatchingPage || !Array.isArray(data?.items)) return { data: { success: true, data } };
+    const excluded = new Set(String(params.excludeIds ?? "").split(",").filter(Boolean));
+    const items = data.items.filter((item) => !excluded.has(item.id) && (params.featured === undefined || String(item.featured) === params.featured));
+    const total = excluded.size ? Math.max(0, data.pagination.total - excluded.size) : data.pagination.total;
+    return { data: { success: true, data: { ...data, items, pagination: { ...data.pagination, total, totalPages: Math.ceil(total / data.pagination.limit) } } } };
   } } } });
   return { page: scoped("app/services/page.tsx").default, calls };
 }
@@ -180,7 +188,10 @@ function liveRoute(data = liveList([liveService]), failure) {
 test("Live renders real published records, actual slugs/media and Backend ordering in the original cards", async () => {
   const route = liveRoute(liveList([{ ...liveService, displayOrder: 20 }, { ...liveService, id: "second", slug: "second-service", titleAr: "الخدمة الثانية", displayOrder: 1 }]));
   const html = renderToStaticMarkup(await route.page({ searchParams: Promise.resolve({}) }));
-  assert.deepEqual(route.calls, [{ url: "/services", params: { limit: 5, sort: "manual", page: 1 } }]);
+  assert.deepEqual(route.calls, [
+    { url: "/services", params: { limit: 5, page: 1, featured: "true" } },
+    { url: "/services", params: { limit: 5, page: 1, featured: undefined, excludeIds: "live-service,second" } },
+  ]);
   assert.equal((html.match(/data-service-card=/g) ?? []).length, 2);
   assert.ok(html.indexOf('data-service-card="real-service-slug"') < html.indexOf('data-service-card="second-service"'), "Do not re-sort or restore static service order");
   for (const text of ["خدمة منشورة", "ملخص حقيقي", 'href="/services/real-service-slug"', 'src="https://media.example.test/service.jpg"', 'alt="صورة الخدمة المنشورة"', "hover:bg-accent hover:text-primary", "data-balanced-cards", "xl:[--card-columns:5]"]) assert.ok(html.includes(text), text);
@@ -228,11 +239,14 @@ test("Live page counts remain balanced and pagination stays server-side with no 
     assert.equal((html.match(/data-service-card=/g) ?? []).length, count);
     assert.ok(html.includes("justify-center"));
     assert.ok(html.includes("[&amp;&gt;*]:grow-0"));
-    assert.equal(route.calls.length, 1);
+    assert.equal(route.calls.length, 2);
   }
   const route = liveRoute(liveList([liveService], 2, 6));
   const html = renderToStaticMarkup(await route.page({ searchParams: Promise.resolve({ page: "2", sort: "newest", featured: "true" }) }));
-  assert.deepEqual(route.calls, [{ url: "/services", params: { page: 2, limit: 5, sort: "manual" } }]);
+  assert.deepEqual(route.calls, [
+    { url: "/services", params: { page: 1, limit: 5, featured: "true" } },
+    { url: "/services", params: { page: 2, limit: 5 } },
+  ]);
   assert.ok(html.includes('href="/services?page=1"'));
   const out = liveRoute(liveList([], 9, 6));
   await assert.rejects(out.page({ searchParams: Promise.resolve({ page: "9" }) }), /REDIRECT:\/services\?page=2/);

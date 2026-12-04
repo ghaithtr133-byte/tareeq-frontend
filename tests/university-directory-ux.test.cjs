@@ -14,7 +14,11 @@ function load(relative, overrides = {}) {
   instance.filename = filename;
   instance.paths = Module._nodeModulePaths(path.dirname(filename));
   const original = instance.require.bind(instance);
-  instance.require = (name) => name in overrides ? overrides[name] : original(name);
+  instance.require = (name) => {
+    if (name in overrides) return overrides[name];
+    if (name === "@/components/public/country-flag") return { CountryFlag: ({ name: label }) => React.createElement("span", { "aria-label": `علم ${label}` }) };
+    return original(name);
+  };
   instance._compile(ts.transpileModule(fs.readFileSync(filename, "utf8"), {
     fileName: filename,
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },

@@ -62,21 +62,15 @@ test("URL construction preserves filters on pagination, resets to page one, and 
   assert.equal(helpers.articleDirectoryHref({ search: "", country: "", featured: "false" }), "/articles");
 });
 
-test("existing Demo records paginate 12 + 1 with no editorial duplicates or missing detail routes", async () => {
+test("existing Demo records paginate 12 + 1 with no duplicate records or missing detail routes", async () => {
   const first = await demo.getDemoArticles({ page: 1, limit: 12, sort: "newest" });
   const second = await demo.getDemoArticles({ page: 2, limit: 12, sort: "newest" });
   assert.equal(first.items.length, 12);
   assert.equal(second.items.length, 1);
   assert.equal(first.pagination.total, 13);
-  const split = helpers.editorialArticles(first.items);
-  assert.equal(split.featured.length, 2);
-  assert.ok(split.featured.every((item) => item.featured));
-  const ids = [...split.featured, ...split.regular].map((item) => item.id);
+  const ids = first.items.map((item) => item.id);
   assert.equal(new Set(ids).size, 12);
   assert.deepEqual(new Set(ids), new Set(first.items.map((item) => item.id)));
-  const fallback = helpers.editorialArticles([first.items[0], second.items[0]]);
-  assert.equal(fallback.featured.length, 0);
-  assert.equal(fallback.regular.length, 2);
   const { isDemoDetailSlug } = load("lib/mocks/public-demo-routes.ts");
   for (const item of [...first.items, ...second.items]) {
     assert.equal(isDemoDetailSlug("articles", item.slug), true);
@@ -184,8 +178,8 @@ test("compact Articles hero uses the supplied photograph, keeps copy and actual 
   assert.ok(hero.includes("اكتشف مقالاتنا التعليمية التي تساعدك في رحلتك الأكاديمية، وتقدم لك نصائح وخبرات مهمة للدراسة في الخارج."));
   assert.ok(html.includes('text-[#17669C]">13</strong> مقال'));
   assert.equal((html.match(/data-article-card=/g) ?? []).length, 12);
-  assert.equal(calls[0].sort, "newest");
-  assert.equal(calls[0].limit, 12);
+  assert.ok(calls.some((request) => request.featured === "true" && request.limit === 5));
+  assert.ok(calls.some((request) => request.limit === 12));
 });
 
 test("Live adapter requests only the selected API page and propagates failure without Demo fallback", async () => {
@@ -220,7 +214,7 @@ test("route distinguishes API errors from empty results, preserves query context
   assert.ok(unavailable.includes("يتعذر تحميل المقالات حالياً"));
   assert.equal(unavailable.includes("لا توجد مقالات تطابق بحثك"), false);
   assert.ok(unavailable.includes('value="romania" selected=""'), "Refresh retry retains the active country rather than replacing the URL");
-  assert.equal(requests[0].limit, 12);
+  assert.ok(requests.some((request) => request.limit === 12));
   mode = "range";
   await assert.rejects(ArticlesPage({ searchParams: Promise.resolve({ page: "999" }) }), /REDIRECT:\/articles\?page=2/);
 });
@@ -255,23 +249,17 @@ test("Live article projection accepts omitted status, validates identity/pages a
   assert.equal(live.parseArticleDirectory(articleList([{ ...original, slug: "different", summaryAr: "" }]), 1, [original]).items[0].summaryAr, "ملخص المقال (غير متوفر حالياً)");
 });
 
-test("Live uses only selected Backend page/filters, real featured flags and media; one featured article remains prominent and unique", async () => {
+test("Live uses only the selected Backend page/filters; the first two sorted articles are prominent", async () => {
   const route = liveRoute({ data: articleList([liveArticle, { ...liveArticle, id: "other", slug: "other-article", featured: false }], 2, 14) });
   const html = renderToStaticMarkup(await route.page({ searchParams: Promise.resolve({ page: "2", search: "بحث", country: "romania", featured: "true", category: "ignored", sort: "manual" }) }));
   assert.deepEqual(route.calls, [{ path: "/articles", params: { page: 2, limit: 12, search: "بحث", featured: "true", country: "romania", sort: "newest" } }, { path: "/countries", params: { limit: 50, sort: "manual" } }]);
   assert.equal((html.match(/data-article-card=/g) ?? []).length, 2);
-  assert.equal((html.match(/data-prominent="true"/g) ?? []).length, 1);
+  assert.equal((html.match(/data-prominent="true"/g) ?? []).length, 2);
   assert.ok(html.includes('href="/articles/published-article"'));
   assert.ok(html.includes('src="https://media.example.test/cover.jpg"'));
   assert.ok(html.includes('alt="غلاف المقال الحقيقي"'));
-  assert.ok(html.includes('data-article-featured="true"') || html.includes("data-article-featured"));
+  assert.ok(html.includes("data-article-leading"));
   assert.ok(html.includes("data-balanced-cards"));
-  const split = helpers.editorialArticles([liveArticle], true);
-  assert.equal(split.featured.length, 1);
-  assert.equal(split.regular.length, 0);
-  const unfeatured = helpers.editorialArticles([{ ...liveArticle, featured: false }], true);
-  assert.equal(unfeatured.featured.length, 0);
-  assert.equal(unfeatured.regular.length, 1);
 });
 
 test("Live empty and error states stay distinct, keep controls and Hero, and isolate country lookup failures", async () => {
@@ -299,7 +287,8 @@ test("Live small groups remain balanced, while Demo retains original editorial p
     const route = liveRoute({ data: articleList(Array.from({ length: count }, (_, index) => ({ ...liveArticle, id: `id-${index}`, slug: `article-${index}`, featured: false }))) });
     const html = renderToStaticMarkup(await route.page({ searchParams: Promise.resolve({}) }));
     assert.equal((html.match(/data-article-card=/g) ?? []).length, count);
-    for (const token of ["justify-center", "xl:[--card-columns:4]", "[&amp;&gt;*]:grow-0", "aspect-[2/1]"]) assert.ok(html.includes(token));
+    for (const token of ["justify-center", "[&amp;&gt;*]:grow-0", "aspect-[2/1]"]) assert.ok(html.includes(token));
+    if (count === 3) assert.ok(html.includes("xl:[--card-columns:4]"));
   }
   const scoped = loader({ ...uiOverrides, "@/lib/public-content-mode": { isPublicDemoMode: () => true }, "@/lib/api-client/public-content": { getArticles: demo.getDemoArticles, getCountries: demo.getDemoCountries } });
   const html = renderToStaticMarkup(await scoped("app/articles/page.tsx").default({ searchParams: Promise.resolve({}) }));

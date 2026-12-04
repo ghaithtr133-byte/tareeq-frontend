@@ -56,8 +56,8 @@ test("assistance uses the loaded id, approved payload, nullable phone, and trimm
   assert.equal(helpers.scholarshipAssistancePayload(scholarship, { ...valid, phone: "+123456789" }).phone, "+123456789");
 });
 
-test("required fields, invalid email, privacy and honeypot are validated", () => {
-  assert.deepEqual(Object.keys(helpers.validateAssistance({ ...valid, fullName: " ", email: "invalid", message: "", privacyAccepted: false })), ["fullName", "email", "message", "privacyAccepted"]);
+test("required fields, documented lengths, phone format, privacy and honeypot are validated", () => {
+  assert.deepEqual(Object.keys(helpers.validateAssistance({ ...valid, fullName: " ", email: "invalid", phone: "12", message: "قصير", privacyAccepted: false })), ["fullName", "email", "phone", "message", "privacyAccepted"]);
   assert.throws(() => helpers.scholarshipAssistancePayload(scholarship, { ...valid, website: "bot" }));
   assert.throws(() => helpers.scholarshipAssistancePayload(scholarship, { ...valid, privacyAccepted: false }));
 });
@@ -70,28 +70,144 @@ test("effective closed and unpublished records never permit associated requests"
   assert.equal(helpers.canRequestScholarshipAssistance({ ...scholarship, effectiveApplicationStatus: undefined, applicationStatus: "CLOSED" }), false);
 });
 
-test("Demo submission is isolated and Live only accepts HTTP 201 without falling back", async () => {
+test("Demo submission is isolated and Live only accepts the documented 201 confirmation without credentials", async () => {
   const calls = [];
-  let status = 201;
+  let status = 201, data = { success: true, data: { message: "Submission received." } };
   let failure;
-  const local = loader({ "@/lib/api-client/client": { browserApiClient: { post: async (...args) => { calls.push(args); if (failure) throw failure; return { status }; } } } });
+  const local = loader({ "@/lib/api-client/client": { browserApiClient: { post: async (...args) => { calls.push(args); if (failure) throw failure; return { status, data }; } } } });
   const { submitScholarshipAssistance } = local("lib/api-client/scholarship-assistance.ts");
   const payload = helpers.scholarshipAssistancePayload(scholarship, valid);
   await submitScholarshipAssistance(payload, true);
   assert.equal(calls.length, 0);
   await submitScholarshipAssistance(payload, false);
-  assert.deepEqual(calls[0], ["/applications", payload]);
+  assert.deepEqual(calls[0], ["/applications", payload, { withCredentials: false, timeout: 15000 }]);
   status = 200;
+  await assert.rejects(submitScholarshipAssistance(payload, false), /not confirmed/);
+  status = 201;
+  data = { success: true, data: {} };
   await assert.rejects(submitScholarshipAssistance(payload, false), /not confirmed/);
   failure = new Error("offline");
   await assert.rejects(submitScholarshipAssistance(payload, false), /offline/);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 4);
 });
 
-test("Backend error.details.fields survives the existing normalized Axios error", () => {
-  const error = new Error("validation", { cause: { response: { data: { error: { details: { fields: { email: ["البريد غير صحيح"], message: "الرسالة مطلوبة", ignored: "unknown" } } } } } } });
-  assert.deepEqual(helpers.assistanceFieldErrors(error), { email: "البريد غير صحيح", message: "الرسالة مطلوبة" });
+test("Backend validation details receive Arabic field errors and other failures receive accurate form feedback", () => {
+  const error = new Error("validation", { cause: { response: { status: 400, data: { error: { code: "VALIDATION_ERROR", details: { fields: { email: ["Invalid input"], message: "required", ignored: "unknown" } } } } } } });
+  assert.deepEqual(helpers.assistanceFieldErrors(error), { email: "يرجى إدخال بريد إلكتروني صحيح.", message: "يرجى كتابة رسالة تتراوح بين 10 و5000 حرف." });
+  assert.equal(helpers.assistanceSubmissionMessage(error, true), "يرجى تصحيح الحقول الموضّحة ثم إعادة الإرسال.");
+  for (const [status, code, message] of [[0, null, "تعذّر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مجدداً."], [429, "SUBMISSION_RATE_LIMITED", "تم إرسال عدد كبير من الطلبات. يرجى المحاولة لاحقاً."], [503, null, "حدث خطأ أثناء معالجة الطلب. يرجى المحاولة لاحقاً."], [409, "DUPLICATE_APPLICATION", "تم إرسال طلب سابق لهذه المنحة."]]) {
+    const failure = { status, cause: { response: { data: { error: { code, details: {} } } } } };
+    assert.equal(helpers.assistanceSubmissionMessage(failure, false), message);
+  }
   assert.deepEqual(helpers.assistanceFieldErrors(new Error("offline")), {});
+});
+
+function walk(node, predicate) {
+  if (Array.isArray(node)) return node.flatMap((child) => walk(child, predicate));
+  if (!node || typeof node !== "object") return [];
+  return [...(predicate(node) ? [node] : []), ...walk(node.props?.children, predicate)];
+}
+
+function assistanceModalHarness() {
+  const states = [], refs = [];
+  let stateIndex = 0, refIndex = 0;
+  const mutation = { isPending: false, isSuccess: false, calls: 0, resets: 0, async mutateAsync() { this.calls++; }, reset() { this.resets++; this.isSuccess = false; } };
+  const local = loader({
+    "next/link": ({ href, children, ...props }) => React.createElement("a", { href, ...props }, children),
+    react: { ...React, useEffect() {}, useState: (initial) => {
+      const index = stateIndex++;
+      if (!(index in states)) states[index] = initial;
+      return [states[index], (next) => { states[index] = typeof next === "function" ? next(states[index]) : next; }];
+    }, useRef: (initial) => {
+      const index = refIndex++;
+      return refs[index] ?? (refs[index] = { current: initial });
+    } },
+    "@tanstack/react-query": { useMutation: (options) => { mutation.options = options; return mutation; } },
+  });
+  const { ScholarshipAssistance } = local("components/public/scholarship-assistance.tsx");
+  const render = () => {
+    stateIndex = 0;
+    refIndex = 0;
+    return ScholarshipAssistance({ scholarship, demo: false, children: React.createElement("button", null, "فتح") });
+  };
+  const dialog = (tree) => walk(tree, (node) => node.type === "dialog")[0];
+  const form = (tree) => walk(tree, (node) => node.type === "form")[0];
+  return { mutation, render, dialog, form };
+}
+
+test("assistance modal closes from backdrop, Escape and X, then resets an unsubmitted form", () => {
+  const originalFrame = global.requestAnimationFrame;
+  global.requestAnimationFrame = (action) => { action(); return 0; };
+  try {
+    const h = assistanceModalHarness();
+    const nativeDialog = { open: false, closeCalls: 0, showModal() { this.open = true; }, close() { this.closeCalls++; this.open = false; }, querySelector() { return { focus() {} }; } };
+    const formState = { resets: 0, reset() { this.resets++; } };
+    let tree = h.render();
+    let modal = h.dialog(tree);
+    modal.props.ref.current = nativeDialog;
+    h.form(tree).props.ref.current = formState;
+    tree.props.value({ isConnected: true, focus() {} });
+    tree = h.render();
+    modal = h.dialog(tree);
+    const surface = {};
+    modal.props.onClick({ target: surface, currentTarget: surface });
+    assert.equal(nativeDialog.closeCalls, 1);
+    modal.props.onClose();
+    assert.equal(formState.resets, 1);
+    assert.equal(h.mutation.resets, 1);
+    assert.ok(h.form(h.render()), "The next opening starts with a form, not stale content.");
+
+    tree = h.render();
+    tree.props.value({ isConnected: true, focus() {} });
+    tree = h.render();
+    modal = h.dialog(tree);
+    let prevented = false;
+    modal.props.onCancel({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, false);
+    nativeDialog.open = false;
+    modal.props.onClose();
+    assert.equal(formState.resets, 2);
+
+    modal.props.onClick({ target: {}, currentTarget: {} });
+    assert.equal(nativeDialog.closeCalls, 1, "Clicks inside the dialog do not dismiss it.");
+  } finally { global.requestAnimationFrame = originalFrame; }
+});
+
+test("assistance modal preserves failed entries, prevents pending duplicates and resets success after close", async () => {
+  const originalData = global.FormData, originalFrame = global.requestAnimationFrame;
+  let values = { ...valid };
+  global.FormData = class { get(key) { return key === "privacyAccepted" ? values[key] ? "on" : null : values[key]; } };
+  global.requestAnimationFrame = (action) => { action(); return 0; };
+  try {
+    const h = assistanceModalHarness();
+    const nativeDialog = { open: false, close() { this.open = false; }, showModal() { this.open = true; }, querySelector() { return { focus() {} }; } };
+    const formState = { resets: 0, reset() { this.resets++; }, querySelector() { return { focus() {}, scrollIntoView() {} }; } };
+    let tree = h.render();
+    h.dialog(tree).props.ref.current = nativeDialog;
+    h.form(tree).props.ref.current = formState;
+    tree.props.value({ isConnected: true, focus() {} });
+    tree = h.render();
+    h.mutation.mutateAsync = async () => { throw Error("offline"); };
+    await h.form(tree).props.onSubmit({ preventDefault() {}, currentTarget: formState });
+    assert.equal(formState.resets, 0, "A failed request keeps user-entered values in place.");
+    assert.equal(h.mutation.resets, 0);
+
+    let resolve;
+    h.mutation.mutateAsync = async () => { h.mutation.calls++; await new Promise((done) => { resolve = done; }); };
+    const first = h.form(tree).props.onSubmit({ preventDefault() {}, currentTarget: formState });
+    await h.form(tree).props.onSubmit({ preventDefault() {}, currentTarget: formState });
+    assert.equal(h.mutation.calls, 1, "A pending request cannot be submitted twice.");
+    resolve();
+    await first;
+    h.mutation.isSuccess = true;
+    tree = h.render();
+    assert.equal(h.form(tree), undefined);
+    assert.ok(renderToStaticMarkup(tree).includes("تم إرسال طلب المساعدة بنجاح!"));
+    h.dialog(tree).props.onClose();
+    assert.equal(formState.resets, 1);
+    assert.equal(h.mutation.isSuccess, false);
+    assert.ok(h.form(h.render()), "Closing success permits a new, fresh assistance request.");
+  } finally { global.FormData = originalData; global.requestAnimationFrame = originalFrame; }
 });
 
 test("official source is not mislabeled as application; unsafe and absent URLs are omitted", () => {
@@ -122,16 +238,17 @@ test("Live Scholarship FAQ section is omitted only for a confirmed empty first p
   assert.ok(render(scholarship, false, { liveFaq: { ok: false } }).includes("data-scholarship-faq"));
 });
 
-test("open Demo renders three triggers and one associated form without removed detail sections", () => {
+test("open Demo keeps the sidebar and contextual assistance triggers without a duplicate closing CTA", () => {
   const html = render(scholarship, true, { extras: getDemoScholarshipDetails(scholarship.slug), media: { src: "/images/trust/library-globe.jpg", alt: "صورة توضيحية" } });
-  assert.equal((html.match(/aria-controls="scholarship-assistance-dialog"/g) ?? []).length, 3);
+  assert.equal((html.match(/aria-controls="scholarship-assistance-dialog"/g) ?? []).length, 2);
   assert.equal((html.match(/<form /g) ?? []).length, 1);
   assert.equal((html.match(/<dialog /g) ?? []).length, 1);
   for (const text of ["نبذة عن المنحة", "شروط التقديم", "عرض تجريبي", "الموعد غير محدد", scholarship.titleAr]) assert.ok(html.includes(text), text);
   for (const text of ["مزايا المنحة", "خطوات التقديم", "متطلبات الأهلية", "الوثائق المطلوبة"]) assert.equal(html.includes(text), false, text);
   assert.ok(html.includes('/images/trust/library-globe.jpg'));
   assert.ok(html.indexOf('id="scholarship-primary-assistance"') < html.indexOf('id="scholarship-about"'));
-  for (const id of ["scholarship-context-cta", "scholarship-closing-cta"]) assert.ok(html.includes(`id="${id}"`), "Sticky assistance visibility targets remain intact");
+  assert.ok(html.includes('id="scholarship-context-cta"'));
+  assert.equal(html.includes('id="scholarship-closing-cta"'), false);
   assert.ok(html.includes('data-consultation-cta="contextual"'));
   assert.equal(html.includes("تحتاج إلى استفسار سريع؟"), false, "General WhatsApp support remains global rather than competing with assistance");
 });

@@ -81,7 +81,7 @@ export function parseDetailPrograms(value: unknown) {
     id: String(row.id), name: detailText(row.nameAr) || detailText(row.nameEn) || detailText((row.academicMajor as { nameAr?: string } | null)?.nameAr) || detailUnavailable("اسم التخصص"),
     nameEn: detailText(row.nameEn) || null,
     academicMajor: detailText((row.academicMajor as { nameAr?: string; nameEn?: string } | null)?.nameAr) || detailText((row.academicMajor as { nameEn?: string } | null)?.nameEn) || null,
-    level: localized(row.studyLevel, directoryStudyLevels, "المستوى الدراسي"), faculty: detailText(row.facultyNameAr) || detailText(row.facultyNameEn) || detailUnavailable("الكلية"),
+    level: localized(row.studyLevel, directoryStudyLevels, "المستوى الدراسي"), faculty: detailText(row.facultyNameAr) || detailText(row.facultyNameEn) || null,
     language: Array.isArray(row.languages) && row.languages.length ? row.languages.map((item) => localized(item, directoryLanguages, "لغة الدراسة")).join("، ") : detailUnavailable("لغة الدراسة"),
     duration: typeof row.durationValue === "number" && row.durationValue > 0 && ["MONTHS", "YEARS"].includes(String(row.durationUnit)) ? `${row.durationValue} ${row.durationUnit === "YEARS" ? "سنوات" : "أشهر"}` : detailUnavailable("مدة الدراسة"),
     officialSourceUrl: detailWebsite(row.officialSourceUrl), verifiedAt: verifiedAt(row.verifiedAt),

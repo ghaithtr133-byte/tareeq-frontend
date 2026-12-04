@@ -33,8 +33,11 @@ export function LiveUniversityPrograms({ slug, name, initial }: { slug: string; 
     enabled: !waiting && (!original || initial.ok),
   });
   const data = waiting ? undefined : query.data;
+  // There is no public facets endpoint for a university's programs. A Select is
+  // accurate only when the initial response contains the complete catalogue.
+  const catalogue = initial.ok && initial.data.pagination.total <= initial.data.items.length ? initial.data.items : undefined;
   return <>
-    <UniversityPrograms programs={data?.items ?? []} university={name} demo={false} server={{ filters, onFilters: setFilters, total: data?.pagination.total ?? 0, pending: waiting || query.isFetching || (!query.data && query.isPending), failed: !waiting && (query.isError || (original && !initial.ok && !query.data)) }} />
+    <UniversityPrograms programs={data?.items ?? []} university={name} demo={false} server={{ filters, onFilters: setFilters, total: data?.pagination.total ?? 0, pending: waiting || query.isFetching || (!query.data && query.isPending), failed: !waiting && (query.isError || (original && !initial.ok && !query.data)), catalogue }} />
     {waiting ? <p role="status" className="mt-3 text-sm text-muted-foreground">جارٍ تحديث البحث…</p> : query.isFetching && !query.data ? <SkeletonResults kind="university" count={2} label="جارٍ تحميل التخصصات…" /> : null}
     {!waiting && (query.isError || (original && !initial.ok && !query.data && !query.isFetching)) ? <ErrorState className="mt-4" title="تعذّر تحميل التخصصات" description="يرجى المحاولة مجدداً؛ تعذّر الطلب لا يعني عدم وجود تخصصات." onRetry={() => { void query.refetch(); }} retrying={query.isFetching} /> : null}
     {data && data.pagination.totalPages > 1 ? <nav aria-label="صفحات تخصصات الجامعة" className="mt-5 flex flex-wrap items-center justify-center gap-3"><button type="button" className={control} disabled={page === 1 || query.isFetching} onClick={() => setPage(page - 1)}>السابق</button><span role="status">{page} / {data.pagination.totalPages}</span><button type="button" className={control} disabled={page >= data.pagination.totalPages || query.isFetching} onClick={() => setPage(page + 1)}>التالي</button></nav> : null}

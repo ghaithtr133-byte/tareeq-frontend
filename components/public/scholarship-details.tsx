@@ -53,7 +53,7 @@ export function ScholarshipDetails({ scholarship, demo, extras, media, liveFaq }
   const description = demo ? detail?.descriptionAr ?? scholarship.descriptionAr : scholarship.descriptionAr;
   const requirements = demo ? detail?.requirementsAr ?? scholarship.requirementsAr : scholarship.requirementsAr;
   const items: InfoItem[] = [
-    { label: "الدولة", value: scholarship.country ? <Link href={`/study-abroad/${scholarship.country.slug}`} className="inline-flex items-center gap-2 rounded-sm hover:underline"><ScholarshipCountryFlag slug={scholarship.country.slug} name={scholarship.country.nameAr} />{scholarship.country.nameAr}</Link> : demo ? "غير محددة" : <span className="inline-flex items-center gap-2"><ScholarshipCountryFlag slug="" name="الدولة" />{scholarshipUnavailable("الدولة")}</span>, icon: <Building2 className="size-4" aria-hidden="true" /> },
+    { label: "الدولة", value: scholarship.country ? <Link href={`/study-abroad/${scholarship.country.slug}`} className="inline-flex items-center gap-2 rounded-sm hover:underline"><ScholarshipCountryFlag slug={scholarship.country.slug} name={scholarship.country.nameAr} countryCode={scholarship.country.countryCode} />{scholarship.country.nameAr}</Link> : demo ? "غير محددة" : <span className="inline-flex items-center gap-2"><ScholarshipCountryFlag slug="" name="الدولة" />{scholarshipUnavailable("الدولة")}</span>, icon: <Building2 className="size-4" aria-hidden="true" /> },
     ...(scholarship.university ? [{ label: "الجامعة / الجهة", value: <Link href={`/universities/${scholarship.university.slug}`} className="rounded-sm hover:underline">{scholarship.university.nameAr}</Link>, icon: <Building2 className="size-4" aria-hidden="true" /> }] : !demo && scholarship.universityId ? [{ label: "الجامعة / الجهة", value: scholarshipUnavailable("الجامعة"), icon: <Building2 className="size-4" aria-hidden="true" /> }] : []),
     { label: "المرحلة الدراسية", value: demo ? scholarship.studyLevel || "غير محددة" : directoryScholarshipLabel(scholarship.studyLevel, "study"), icon: <GraduationCap className="size-4" aria-hidden="true" /> },
     { label: "نوع التمويل", value: demo ? scholarship.fundingType || "غير محدد" : directoryScholarshipLabel(scholarship.fundingType, "funding"), icon: <Coins className="size-4" aria-hidden="true" /> },
@@ -61,7 +61,7 @@ export function ScholarshipDetails({ scholarship, demo, extras, media, liveFaq }
     { label: "حالة التقديم", value: status, icon: <ShieldCheck className="size-4" aria-hidden="true" /> },
   ];
   return <ScholarshipAssistance key={scholarship.id} scholarship={scholarship} demo={demo}>
-    <main className="bg-[#F7FAFD] pb-8 text-primary [overflow-wrap:anywhere]">
+    <main className="bg-[#F7FAFD] pb-6 text-primary [overflow-wrap:anywhere] sm:pb-10 lg:pb-12">
       <section aria-labelledby="scholarship-title" className="relative overflow-hidden border-b border-[#E5ECF3] bg-gradient-to-l from-[#F1F7FC] via-white to-[#F1F7FC]">
         <GraduationCap className="pointer-events-none absolute bottom-3 left-[8%] hidden size-32 -rotate-12 text-[#C5D5E6]/40 lg:block" strokeWidth={1} aria-hidden="true" />
         <Container className={`${innerPageHero.content} max-w-7xl`}>
@@ -97,9 +97,6 @@ export function ScholarshipDetails({ scholarship, demo, extras, media, liveFaq }
           </article>
         </div>
 
-        <ConsultationCta id="scholarship-closing-cta" className="mt-5" titleId="scholarship-closing-title" title={allowed ? "جاهز تبدأ رحلتك مع هذه المنحة؟" : "تحتاج إرشاداً لاختيار خطوتك التالية؟"} description={allowed ? "فريقنا جاهز لمساعدتك في فهم متطلبات التقديم وتجهيز طلبك." : "يمكنك التواصل معنا لاستشارة عامة؛ التقديم المرتبط بهذه المنحة غير متاح حالياً."} decoration={<GraduationCap strokeWidth={1.3} />} action={
-          allowed ? <ScholarshipAssistanceButton className={consultationActionClass}>اطلب مساعدة بالتقديم</ScholarshipAssistanceButton> : <Link href="/contact" className={consultationActionClass}>تواصل معنا</Link>
-        } />
       </Container>
     </main>
   </ScholarshipAssistance>;

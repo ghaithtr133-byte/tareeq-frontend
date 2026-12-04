@@ -12,7 +12,6 @@ import {
   articleDirectoryHref,
   articleFilterValues,
   directoryArticleParams,
-  editorialArticles,
 } from "@/lib/article-directory";
 import { isPublicDemoMode } from "@/lib/public-content-mode";
 import type { RouteSearchParams } from "@/lib/public-search-params";
@@ -56,11 +55,13 @@ export default async function ArticlesPage({
       await import("@/lib/mocks/article-directory-fixtures");
     items = withDemoArticleDirectoryMedia(items);
   }
-  // Original editorial treatment partitions THIS server page, not a second catalog or guessed featured list.
-  const editorial = editorialArticles(items, !demo);
+  // The first two records in the already sorted server page receive the larger card treatment.
+  // Featured status controls ordering and the badge only; it never reserves a separate row.
+  const leadingItems = items.slice(0, 2);
+  const remainingItems = items.slice(2);
   const filtered = Object.values(values).some(Boolean);
   return (
-    <main className="bg-[#F6F8FB] pb-8 text-primary">
+    <main className="bg-[#F6F8FB] pb-6 text-primary sm:pb-10 lg:pb-12">
       <section
         aria-labelledby="articles-title"
         className="relative isolate overflow-hidden border-b border-[#E3EAF1] bg-[#F7FAFD]"
@@ -138,12 +139,12 @@ export default async function ArticlesPage({
               <HomeSectionError title="يتعذر تحميل المقالات حالياً" description="حدثت مشكلة أثناء جلب المقالات المنشورة. يرجى المحاولة مجدداً." />
             ) : items.length ? (
               <>
-                {editorial.featured.length ? (
+                {leadingItems.length ? (
                   <BalancedCardGrid
-                    data-article-featured
+                    data-article-leading
                     columns={{ md: 2 }}
                   >
-                    {editorial.featured.map((article) => (
+                    {leadingItems.map((article) => (
                       <ArticleDirectoryCard
                         key={article.id}
                         article={article}
@@ -153,13 +154,13 @@ export default async function ArticlesPage({
                     ))}
                   </BalancedCardGrid>
                 ) : null}
-                {editorial.regular.length ? (
+                {remainingItems.length ? (
                   <BalancedCardGrid
                     data-article-grid
                     columns={{ md: 2, xl: 4 }}
-                    className={editorial.featured.length ? "mt-5" : ""}
+                    className={leadingItems.length ? "mt-5" : ""}
                   >
-                    {editorial.regular.map((article) => (
+                    {remainingItems.map((article) => (
                       <ArticleDirectoryCard
                         key={article.id}
                         article={article}

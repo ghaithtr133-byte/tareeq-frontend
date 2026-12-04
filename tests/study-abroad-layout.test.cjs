@@ -59,7 +59,7 @@ async function liveRender(payload, search = {}, calls = []) {
   });
   return renderToStaticMarkup(await local("app/study-abroad/page.tsx").default({ searchParams: Promise.resolve(search) }));
 }
-const liveCountry = (index) => ({ id: `live-${index}`, slug: `live-country-${index}`, nameAr: `وجهة حقيقية ${index}`, featured: false, introductionAr: "وصف منشور", imageUrl: null, imageAltAr: null });
+const liveCountry = (index) => ({ id: `live-${index}`, slug: `live-country-${index}`, nameAr: `وجهة حقيقية ${index}`, countryCode: null, featured: false, introductionAr: "وصف منشور", imageUrl: null, imageAltAr: null });
 const liveCollection = (items, pagination = {}) => ({ items, pagination: { page: 1, limit: 6, total: items.length, totalPages: Math.ceil(items.length / 6), ...pagination } });
 
 test("Live uses the existing Countries client, preserves all filters and never activates Demo after failure", async () => {
@@ -99,6 +99,19 @@ test("Live public projections retain partial fields, neutral media and approved 
   assert.equal(html.includes("javascript:"), false);
 });
 
+test("Published ISO country codes select local SVG flags without relying on emoji or a hard-coded slug list", async () => {
+  for (const [code, name, flagClass] of [["lb", "لبنان", "fi-lb"], ["SY", "سوريا", "fi-sy"], ["jo", "الأردن", "fi-jo"], ["DE", "ألمانيا", "fi-de"]]) {
+    const html = await liveRender(liveCollection([{ ...liveCountry(1), slug: `country-${code.toLowerCase()}`, nameAr: name, countryCode: code }]));
+    assert.ok(html.includes(flagClass));
+    assert.ok(html.includes(`aria-label="علم ${name}"`));
+  }
+  const missing = await liveRender(liveCollection([{ ...liveCountry(1), countryCode: null }]));
+  const invalid = await liveRender(liveCollection([{ ...liveCountry(1), countryCode: "LBN" }]));
+  assert.equal(missing.includes('aria-label="علم وجهة حقيقية 1"'), false);
+  assert.equal(invalid.includes('aria-label="علم وجهة حقيقية 1"'), false);
+  assert.equal(missing.includes("علم الدولة (غير متوفر حالياً)"), false);
+});
+
 test("Zero to six Live records retain approved balanced grid, media proportions, flags, links and section states", async () => {
   for (let count = 0; count <= 6; count++) {
     const html = await liveRender(liveCollection(Array.from({ length: count }, (_, index) => liveCountry(index))));
@@ -108,7 +121,7 @@ test("Zero to six Live records retain approved balanced grid, media proportions,
       assert.ok(html.includes("لا توجد وجهات منشورة حالياً"));
       assert.equal(html.includes('role="alert"'), false);
     } else {
-      for (const token of ["justify-center", "md:[--card-columns:2]", "lg:[--card-columns:3]", "aspect-[16/9]", "min-w-0", "علم الدولة (غير متوفر حالياً)"]) assert.ok(html.includes(token), token);
+      for (const token of ["justify-center", "md:[--card-columns:2]", "lg:[--card-columns:3]", "aspect-[16/9]", "min-w-0"]) assert.ok(html.includes(token), token);
     }
   }
   const filteredEmpty = await liveRender(liveCollection([]), { search: "missing" });

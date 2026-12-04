@@ -30,7 +30,7 @@ export function CountryDetails({ country, demoDetails, overviewImage, informatio
   const guide = demoDetails?.guide ?? countryStudyGuide(country);
   const faqs = demoDetails?.faqs ?? faqResult?.items ?? [];
   const showFaq = demoDetails ? faqs.length > 0 : faqResult?.kind !== "empty";
-  return <main className="bg-[#F8FAFC] text-[#082B50]">
+  return <main className="bg-[#F8FAFC] pb-6 text-[#082B50] sm:pb-10 lg:pb-12">
     <section aria-labelledby="country-title" className="relative isolate overflow-hidden border-b border-[#E7ECF2] bg-[#F3F7FA]">
       <div className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-full bg-[#EAF0F6] opacity-20 md:w-[54%] md:opacity-100">
         <StudyAbroadImage key={country.imageUrl} src={country.imageUrl} alt={country.imageAltAr || `مشهد من ${country.nameAr}`} unavailableLabel="صورة الدولة (غير متوفر حالياً)" optimized preload sizes="(min-width: 768px) 54vw, 100vw" />
@@ -48,7 +48,7 @@ export function CountryDetails({ country, demoDetails, overviewImage, informatio
           <p className="text-sm font-bold leading-6 text-[#A47B2D]">الدراسة في</p>
           <div className="mt-1 flex items-center gap-3">
             <h1 id="country-title" className={innerPageHero.title}>{country.nameAr}</h1>
-            <span className="shrink-0 [&>svg]:h-6 [&>svg]:w-9"><ScholarshipCountryFlag slug={country.slug} name={country.nameAr} /></span>
+            <span className="shrink-0"><ScholarshipCountryFlag slug={country.slug} name={country.nameAr} countryCode={country.countryCode} /></span>
           </div>
           <p className="mt-2 max-w-2xl whitespace-pre-line text-sm leading-7 text-[#294563]">{homeCardText(summary, "مقدمة الدولة")}</p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">

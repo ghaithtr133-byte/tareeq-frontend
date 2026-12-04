@@ -9,6 +9,12 @@ export async function submitScholarshipAssistance(payload: ScholarshipAssistance
     await new Promise<void>((resolve) => setTimeout(resolve, 600));
     return;
   }
-  const response = await browserApiClient.post("/applications", payload);
-  if (response.status !== 201) throw new ApiError(response.status, "Application storage was not confirmed.");
+  const response = await browserApiClient.post("/applications", payload, {
+    // Public student submissions are explicitly non-credentialed in the deployed contract.
+    withCredentials: false,
+    timeout: 15_000,
+  });
+  if (response.status !== 201 || response.data?.success !== true || typeof response.data?.data?.message !== "string" || !response.data.data.message.trim()) {
+    throw new ApiError(response.status, "Application storage was not confirmed.");
+  }
 }

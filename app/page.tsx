@@ -27,6 +27,7 @@ import { EmptyState } from "@/components/ui/content-state";
 import { BalancedCardGrid } from "@/components/ui/balanced-card-grid";
 import { getHomeJourney } from "@/lib/homepage-journey";
 import { approvedHomeCardCopy, homeCardText } from "@/lib/homepage-card-content";
+import { CountryFlag } from "@/components/public/country-flag";
 import { homeMetadataLabel, type HomeResult, type HomeUniversity } from "@/lib/homepage-data";
 import { ConsultationCta, consultationActionClass } from "@/components/public/consultation-cta";
 import { ArrowLeftIcon } from "@/components/ui/icons";
@@ -51,6 +52,7 @@ type Card = {
   date?: string;
   location?: string;
   countrySlug?: string;
+  countryCode?: string | null;
   universityType?: string;
   applicationStatus?: string;
 };
@@ -135,95 +137,8 @@ function MoreLink({
     </Link>
   );
 }
-function DestinationFlag({ slug }: { slug?: string }) {
-  const className =
-    "h-[18px] w-[27px] shrink-0 overflow-hidden rounded-[2px] shadow-[0_1px_3px_rgba(0,0,0,0.45)]";
-  if (slug === "turkey")
-    return (
-      <svg aria-hidden="true" viewBox="0 0 30 20" className={className}>
-        <path fill="#E30A17" d="M0 0h30v20H0z" />
-        <circle fill="#fff" cx="12" cy="10" r="5.5" />
-        <circle fill="#E30A17" cx="13.7" cy="10" r="4.4" />
-        <path
-          fill="#fff"
-          d="m17.7 6.5.8 2.4H21l-2 1.5.8 2.4-2.1-1.5-2 1.5.8-2.4-2-1.5H17z"
-        />
-      </svg>
-    );
-  if (slug === "romania")
-    return (
-      <svg aria-hidden="true" viewBox="0 0 30 20" className={className}>
-        <path fill="#002B7F" d="M0 0h10v20H0z" />
-        <path fill="#FCD116" d="M10 0h10v20H10z" />
-        <path fill="#CE1126" d="M20 0h10v20H20z" />
-      </svg>
-    );
-  if (slug === "poland")
-    return (
-      <svg aria-hidden="true" viewBox="0 0 30 20" className={className}>
-        <path fill="#fff" d="M0 0h30v10H0z" />
-        <path fill="#DC143C" d="M0 10h30v10H0z" />
-      </svg>
-    );
-  if (slug === "hungary")
-    return (
-      <svg aria-hidden="true" viewBox="0 0 30 20" className={className}>
-        <path fill="#CE2939" d="M0 0h30v6.67H0z" />
-        <path fill="#fff" d="M0 6.67h30v6.66H0z" />
-        <path fill="#477050" d="M0 13.33h30V20H0z" />
-      </svg>
-    );
-  if (slug === "malaysia")
-    return (
-      <svg aria-hidden="true" viewBox="0 0 28 18" className={className}>
-        <path fill="#fff" d="M0 0h28v18H0z" />
-        {[0, 2.58, 5.16, 7.74, 10.32, 12.9, 15.48].map((y) => (
-          <rect key={y} y={y} width="28" height="1.29" fill="#CC0001" />
-        ))}
-        <path fill="#010066" d="M0 0h14v10.3H0z" />
-        <circle fill="#FFCC00" cx="6" cy="5.2" r="3.1" />
-        <circle fill="#010066" cx="7" cy="4.7" r="2.7" />
-        <path
-          fill="#FFCC00"
-          d="m10.4 2.1.4 1.5 1.4-.5-.9 1.3 1.2.9-1.5.1-.1 1.5-.8-1.3-1.4.7.7-1.4-1.1-.9 1.5.1z"
-        />
-      </svg>
-    );
-  if (slug === "cyprus")
-    return (
-      <svg aria-hidden="true" viewBox="0 0 30 20" className={className}>
-        <path fill="#fff" d="M0 0h30v20H0z" />
-        <path
-          fill="#D5782B"
-          d="m6 9 5-3 5 .7 3-1.5 1.8 1.8 3.4-.1-2 2.2-4 .8-2.6 2.1-4.9-.2-2.2-1.5z"
-        />
-        <path
-          fill="none"
-          stroke="#457B42"
-          strokeLinecap="round"
-          strokeWidth="1.2"
-          d="M8 14c4 3 10 3 14 0m-11 1-1-2m4 3-.4-2m3.5 2 .5-2m3.3 1 1-2"
-        />
-      </svg>
-    );
-  if (slug === "united-kingdom" || slug === "britain" || slug === "uk")
-    return (
-      <svg aria-hidden="true" viewBox="0 0 30 20" className={className}>
-        <path fill="#012169" d="M0 0h30v20H0z" />
-        <path stroke="#fff" strokeWidth="4" d="m0 0 30 20M30 0 0 20" />
-        <path stroke="#C8102E" strokeWidth="1.5" d="m0 0 30 20M30 0 0 20" />
-        <path fill="#fff" d="M0 7h30v6H0zM12 0h6v20h-6z" />
-        <path fill="#C8102E" d="M0 8.5h30v3H0zM13.5 0h3v20h-3z" />
-      </svg>
-    );
-  return (
-    <span
-      aria-hidden="true"
-      className="grid h-[18px] w-[27px] shrink-0 place-items-center rounded-[2px] bg-white/90 text-[#082B50]"
-    >
-      <MapPinned className="size-3.5" />
-    </span>
-  );
+function DestinationFlag({ countryCode, name }: { countryCode?: string | null; name: string }) {
+  return <CountryFlag countryCode={countryCode} name={name} decorative className="h-[18px] w-[27px] rounded-[2px] shadow-[0_1px_3px_rgba(0,0,0,0.45)]" />;
 }
 export default async function Home() {
   const demoMode = isPublicDemoMode();
@@ -296,7 +211,7 @@ export default async function Home() {
                   <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-right sm:p-5">
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        <DestinationFlag slug={item.slug} />
+                        <DestinationFlag countryCode={item.countryCode} name={item.title} />
                         <span className="text-xl font-extrabold leading-tight 2xl:text-2xl">
                           {item.title}
                         </span>
@@ -350,6 +265,7 @@ export default async function Home() {
                 href: item.href,
                 countryName: item.meta,
                 countrySlug: item.countrySlug,
+                countryCode: item.countryCode,
                 city: item.location,
                 universityType: item.universityType,
               }))}
@@ -584,7 +500,7 @@ export default async function Home() {
                   className="group flex min-h-[11.5rem] flex-col rounded-[10px] border border-[#E7ECF2] bg-white p-5 shadow-[0_14px_28px_-26px_rgba(8,43,80,0.42)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#C8A253] hover:shadow-[0_18px_32px_-24px_rgba(8,43,80,0.45)] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#A47B2D] motion-reduce:transform-none motion-reduce:transition-none"
                 >
                   <span className="inline-flex items-center gap-2 text-sm font-bold text-[#52647A]">
-                      <DestinationFlag slug={item.countrySlug} />
+                      <DestinationFlag countryCode={item.countryCode} name={item.location ?? "الدولة"} />
                       {homeCardText(item.location, "دولة المنحة")}
                   </span>
                   <h3 className="mt-4 text-[1.0625rem] font-bold leading-7 text-[#082B50] sm:text-lg">
@@ -634,6 +550,7 @@ function countryCard(item: Country): Card {
     body: homeCardText(item.introductionAr, "وصف الوجهة", original?.description),
     image: item.imageUrl ?? undefined,
     alt: item.imageAltAr ?? undefined,
+    countryCode: item.countryCode,
   };
 }
 function universityCard(item: HomeUniversity): Card {
@@ -645,6 +562,7 @@ function universityCard(item: HomeUniversity): Card {
     href: `/universities/${item.slug}`,
     meta: homeCardText(item.country?.nameAr, "الدولة", original?.country),
     countrySlug: item.country?.slug,
+    countryCode: item.country?.countryCode,
     location: homeCardText(item.city?.nameAr || item.cityAr, "المدينة", original?.city),
     universityType: homeCardText(item.universityType === "PUBLIC" ? "حكومية" : item.universityType === "PRIVATE" ? "خاصة" : undefined, "نوع الجامعة", original?.universityType),
   };
@@ -658,6 +576,7 @@ function scholarshipCard(item: Scholarship): Card {
     meta: homeMetadataLabel(item.studyLevel),
     location: item.country?.nameAr,
     countrySlug: item.country?.slug,
+    countryCode: item.country?.countryCode,
     applicationStatus: (item.effectiveApplicationStatus ?? item.applicationStatus) === "OPEN" ? "التقديم مفتوح" : (item.effectiveApplicationStatus ?? item.applicationStatus) === "CLOSED" ? "التقديم مغلق" : undefined,
   };
 }

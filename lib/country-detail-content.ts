@@ -38,7 +38,7 @@ export function approvedCountryGuide(name: string): CountryStudyGuidePanel[] {
 /** Map only the fixed, published public-study-guide sections; no copy is inferred from detailsAr. */
 export function countryStudyGuide(country: Country): CountryStudyGuidePanel[] {
   const entries = country.studyGuide ?? [];
-  return guideSections.flatMap(({ section, title }) => {
+  return guideSections.flatMap(({ section }) => {
     const entry = entries.find((item) => item.section === section && item.titleAr.trim() && item.bodyAr.trim());
     return entry ? [{ section, title: entry.titleAr, content: entry.bodyAr }] : [];
   });

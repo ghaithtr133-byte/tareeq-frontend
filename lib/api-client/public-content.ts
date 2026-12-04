@@ -34,6 +34,7 @@ type PublicEnvelope<T> = { success: true; data: T };
 export type Country = {
   id: string;
   slug: string;
+  countryCode?: string | null;
   featured: boolean;
   publishedAt: string | null;
   seoTitleAr: string | null;
@@ -60,7 +61,7 @@ export type Country = {
   updatedAt: string;
 };
 
-export type CountryReference = Pick<Country, "id" | "slug" | "nameAr" | "nameEn">;
+export type CountryReference = Pick<Country, "id" | "slug" | "countryCode" | "nameAr" | "nameEn">;
 
 export type University = {
   id: string;
@@ -88,7 +89,7 @@ export type University = {
 };
 
 export type ScholarshipReference = { id: string; slug: string; titleAr: string };
-export type CountryShortReference = Pick<Country, "id" | "slug" | "nameAr">;
+export type CountryShortReference = Pick<Country, "id" | "slug" | "countryCode" | "nameAr">;
 export type UniversityShortReference = Pick<University, "id" | "slug" | "nameAr">;
 
 export type Scholarship = {

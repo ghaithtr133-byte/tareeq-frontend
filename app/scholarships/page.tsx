@@ -144,7 +144,7 @@ export default async function ScholarshipsPage({
           </div>
         </Container>
       </section>
-      <Container className="py-4 sm:py-5">
+      <Container className="pb-6 pt-4 sm:pb-10 sm:pt-5 lg:pb-12">
         <ScholarshipDirectoryFilters
           values={values}
           countries={

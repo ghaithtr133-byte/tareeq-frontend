@@ -38,7 +38,7 @@ export function ServiceDetails({ service, extras, related, relatedFailed, demo, 
   const kind = demo ? serviceKind(service) : serviceOverviewFromLive(service).icon;
   const whatsapp = createWhatsappUrl(`مرحبًا، أود الاستفسار عن خدمة ${service.titleAr}.`);
   const showFaq = demo ? extras.faqs.length > 0 : liveFaq?.ok !== true || liveFaq.data.pagination.total > 0;
-  return <main className="bg-[#F5F8FC] pb-8 text-primary sm:pb-10">
+  return <main className="bg-[#F5F8FC] pb-6 text-primary sm:pb-10 lg:pb-12">
     <Container>
       <nav aria-label="مسار التنقل" className={`${innerPageHero.breadcrumb} py-3`}><ol className="flex flex-wrap items-center gap-x-2 gap-y-1"><li><Link href="/" className="rounded hover:text-primary focus-visible:outline-2 focus-visible:outline-accent">الرئيسية</Link></li><li aria-hidden="true">/</li><li><Link href="/services" className="rounded hover:text-primary focus-visible:outline-2 focus-visible:outline-accent">خدماتنا</Link></li><li aria-hidden="true">/</li><li aria-current="page">{service.titleAr}</li></ol></nav>
       <section data-service-detail-hero aria-labelledby="service-title" className={`${innerPageHero.minimum} grid overflow-hidden rounded-2xl border bg-[#FAFCFE] shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]`}>

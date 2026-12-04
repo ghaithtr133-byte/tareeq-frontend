@@ -101,14 +101,11 @@ test("rich-text renderer shares stable TOC ids, groups sequential list blocks an
   assert.ok(html.includes("&lt;script&gt;"));
 });
 
-test("mobile TOC is collapsed by default, uses actual heading hrefs, and omits headingless navigation", () => {
-  const { ArticleTableOfContents } = viewLoad("components/public/article-toc.tsx");
-  const items = buildArticleToc(original.bodyAr);
-  const html = renderToStaticMarkup(React.createElement(ArticleTableOfContents, { items, variant: "mobile" }));
-  assert.ok(html.includes("<details"));
-  assert.equal(html.includes(" open="), false);
-  for (const item of items) assert.ok(html.includes(`href="#${item.id}"`));
-  assert.equal(renderToStaticMarkup(React.createElement(ArticleTableOfContents, { items: [], variant: "desktop" })), "");
+test("article detail removes the table-of-contents UI while retaining stable heading anchors", () => {
+  const page = fs.readFileSync(path.resolve(__dirname, "../app/articles/[slug]/page.tsx"), "utf8");
+  assert.equal(page.includes("ArticleTableOfContents"), false);
+  assert.equal(page.includes("ArticleReadingLayout"), false);
+  assert.equal(page.includes("buildArticleToc"), false);
 });
 
 test("recommendation cards only render published scholarships with an effective open status", () => {

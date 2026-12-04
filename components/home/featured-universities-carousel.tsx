@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { HomeLink as Link } from "@/components/home/home-primitives";
-import { ChevronLeft, ChevronRight, GraduationCap, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, GraduationCap } from "lucide-react";
 
 import styles from "./featured-universities-carousel.module.css";
 import { homeCardText } from "@/lib/homepage-card-content";
+import { CountryFlag } from "@/components/public/country-flag";
 
 export type FeaturedUniversity = {
   id: string;
@@ -14,34 +15,14 @@ export type FeaturedUniversity = {
   href: string;
   countryName?: string;
   countrySlug?: string;
+  countryCode?: string | null;
   city?: string;
   universityType?: string;
   logo?: string;
 };
 
-function UniversityFlag({ slug, countryName }: { slug?: string; countryName?: string }) {
-  const label = `علم ${countryName ?? slug ?? "غير متاح"}`;
-  if (slug === "romania") return (
-    <svg role="img" aria-label={label} viewBox="0 0 30 20" className={styles.flagImage}>
-      <path fill="#002B7F" d="M0 0h10v20H0z" /><path fill="#FCD116" d="M10 0h10v20H10z" /><path fill="#CE1126" d="M20 0h10v20H20z" />
-    </svg>
-  );
-  if (slug === "poland") return (
-    <svg role="img" aria-label={label} viewBox="0 0 30 20" className={styles.flagImage}>
-      <path fill="#fff" d="M0 0h30v10H0z" /><path fill="#DC143C" d="M0 10h30v10H0z" />
-    </svg>
-  );
-  if (slug === "hungary") return (
-    <svg role="img" aria-label={label} viewBox="0 0 30 20" className={styles.flagImage}>
-      <path fill="#CE2939" d="M0 0h30v7H0z" /><path fill="#fff" d="M0 7h30v6H0z" /><path fill="#477050" d="M0 13h30v7H0z" />
-    </svg>
-  );
-  if (slug === "turkey") return (
-    <svg role="img" aria-label={label} viewBox="0 0 30 20" className={styles.flagImage}>
-      <path fill="#E30A17" d="M0 0h30v20H0z" /><circle fill="#fff" cx="12" cy="10" r="5.5" /><circle fill="#E30A17" cx="13.7" cy="10" r="4.4" /><path fill="#fff" d="m17.7 6.5.8 2.4H21l-2 1.5.8 2.4-2.1-1.5-2 1.5.8-2.4-2-1.5H17z" />
-    </svg>
-  );
-  return <MapPin className={styles.flagImage} aria-label={homeCardText(undefined, "علم الدولة")} />;
+function UniversityFlag({ countryCode, countryName }: { countryCode?: string | null; countryName?: string }) {
+  return <CountryFlag countryCode={countryCode} name={countryName ?? "الدولة"} className={styles.flagImage} />;
 }
 
 export function FeaturedUniversitiesCarousel({ items }: { items: FeaturedUniversity[] }) {
@@ -102,7 +83,7 @@ export function FeaturedUniversitiesCarousel({ items }: { items: FeaturedUnivers
           {items.map((item) => (
             <Link key={item.id} href={item.href} className={styles.card}>
               <span className={styles.flag}>
-                <UniversityFlag slug={item.countrySlug} countryName={item.countryName} />
+                <UniversityFlag countryCode={item.countryCode} countryName={item.countryName} />
               </span>
               <span className={styles.logoArea}>
                 {item.logo ? <Image src={item.logo} alt={`شعار ${item.title}`} draggable={false} width={145} height={90} className={styles.logo} /> : <span className={styles.logoFallback} aria-label={homeCardText(undefined, "شعار الجامعة")}><GraduationCap aria-hidden="true" /></span>}

@@ -3,7 +3,7 @@ import { approvedHomeCardCopy, homeCardText } from "@/lib/homepage-card-content"
 
 // Actual public list projection omits status/createdAt/updatedAt. The endpoint
 // guarantees published-only records; do not require the full entity schema.
-export type DestinationCountry = Pick<Country, "id" | "slug" | "nameAr" | "featured" | "introductionAr" | "imageUrl" | "imageAltAr">;
+export type DestinationCountry = Pick<Country, "id" | "slug" | "countryCode" | "nameAr" | "featured" | "introductionAr" | "imageUrl" | "imageAltAr">;
 
 function mediaUrl(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -33,13 +33,14 @@ export function parseDestinationDirectory(value: unknown, expectedLimit = 6): Pu
     const item = raw as Record<string, unknown>;
     const text = (key: string) => typeof item[key] === "string" ? item[key].trim() : "";
     const id = text("id"), slug = text("slug"), nameAr = text("nameAr");
+    const countryCode = /^[A-Za-z]{2}$/.test(text("countryCode")) ? text("countryCode").toUpperCase() : null;
     if (!id || !nameAr || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || seen.has(id) || slugs.has(slug) ||
       (item.status !== undefined && item.status !== "PUBLISHED")) throw new Error("Invalid destination identity");
     seen.add(id);
     slugs.add(slug);
     const original = approvedHomeCardCopy("countries", slug, nameAr);
     return {
-      id, slug, nameAr,
+      id, slug, countryCode, nameAr,
       featured: item.featured === true,
       introductionAr: homeCardText(text("introductionAr"), "وصف الوجهة", original?.description),
       imageUrl: mediaUrl(item.imageUrl),

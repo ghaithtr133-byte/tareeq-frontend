@@ -166,7 +166,7 @@ test("related scholarship component preserves successful empty section, isolates
   for (const count of [1, 2, 3]) {
     state = { data: { pages: pages.slice(0, count) }, hasNextPage: count < 3 };
     const html = render();
-    assert.equal((html.match(/<article/g) ?? []).length, [3, 6, 7][count - 1]);
+    assert.equal((html.match(/data-scholarship-card=/g) ?? []).length, [3, 6, 7][count - 1]);
     assert.equal(html.includes("عرض المزيد من المنح"), count < 3);
     assert.deepEqual(await options.queryFn({ pageParam: count }), pages[count - 1]);
   }
@@ -218,7 +218,8 @@ test("Live programs map exact names, multiple languages, zero and historical tui
   assert.equal(parsed.items[0].officialSourceUrl, "https://example.edu/programs/p1");
   assert.equal(parsed.items[0].verifiedAt, "2026-10-01T00:00:00.000Z");
   const partial = live.parseDetailPrograms(livePage([{ id: "partial" }])).items[0];
-  for (const field of ["name", "faculty", "level", "language", "duration"]) assert.ok(partial[field].includes("(غير متوفر حالياً)"));
+  for (const field of ["name", "level", "language", "duration"]) assert.ok(partial[field].includes("(غير متوفر حالياً)"));
+  assert.equal(partial.faculty, null);
   assert.equal(partial.tuition, null);
   assert.throws(() => live.parseDetailPrograms(livePage([{ ...programRecord, status: "DRAFT" }])));
   assert.throws(() => live.parseDetailPrograms({ items: [], pagination: { page: 1, limit: 12, total: 10, totalPages: 1 } }));
@@ -334,6 +335,12 @@ test("Live collections retry independently and server program results are not lo
   const view = renderToStaticMarkup(React.createElement(local("components/public/university-programs.tsx").UniversityPrograms, { programs: mapped, university: "الجامعة", demo: false, server: { filters: { search: "Backend localized match", level: "", language: "", faculty: "" }, onFilters() {}, total: 25 } }));
   assert.ok(view.includes("برنامج منشور"));
   assert.ok(view.includes("25 تخصص في النتائج"));
+  assert.equal(view.includes("جميع الكليات"), false, "A partial response must not masquerade as the university's complete faculty catalogue");
+  const complete = renderToStaticMarkup(React.createElement(local("components/public/university-programs.tsx").UniversityPrograms, { programs: mapped, university: "الجامعة", demo: false, server: { filters: empty, onFilters() {}, total: 1, catalogue: mapped } }));
+  assert.ok(complete.includes("جميع الكليات"));
+  assert.ok(complete.includes('role="combobox"'));
+  assert.ok(complete.includes('list="university-major-options"'));
+  assert.equal(model.normalizeProgramText("إدارة ــ الأعمال"), model.normalizeProgramText("اداره الاعمال"));
 });
 
 test("academic UI uses specializations while scholarship terminology and Backend-managed degree names stay intact", () => {

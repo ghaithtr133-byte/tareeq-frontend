@@ -22,14 +22,6 @@ export function articleDirectoryHref(values: ArticleFilterValues, page = 1) {
   return `/articles${query.size ? `?${query}` : ""}`;
 }
 
-/** Editorial placement is confined to this API page; no second dataset or duplicates. */
-export function editorialArticles(articles: Article[], allowSingleFeatured = false) {
-  const candidates = articles.filter((article) => article.featured).slice(0, 2);
-  const featured = candidates.length === 2 || allowSingleFeatured ? candidates : [];
-  const selected = new Set(featured.map((article) => article.id));
-  return { featured, regular: articles.filter((article) => !selected.has(article.id)) };
-}
-
 export function articlePublicationDate(value: string | null) {
   if (!value || !Number.isFinite(Date.parse(value))) return null;
   return new Intl.DateTimeFormat("ar", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(value));

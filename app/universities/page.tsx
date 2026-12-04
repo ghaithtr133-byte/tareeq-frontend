@@ -28,11 +28,13 @@ import {
   universitiesParams,
 } from "@/lib/public-search-params";
 import { createPageMetadata } from "@/lib/seo";
+import { innerPageHero } from "@/lib/inner-page-hero";
 import type { DemoDirectoryFilters } from "@/lib/university-directory-demo";
 import { createWhatsappUrl } from "@/lib/whatsapp";
 import { getFeaturedFirstPage } from "@/lib/featured-first-pagination";
 
 export const dynamic = "force-dynamic";
+const pageContainerClass = "2xl:max-w-[112rem]";
 export const metadata = createPageMetadata(
   "الجامعات",
   "استكشف الجامعات المنشورة لدى طريق الأكاديمية.",
@@ -143,52 +145,33 @@ export default async function UniversitiesPage({
 
   return (
     <main className="bg-[#F8FAFC]">
-      <div className="border-b border-[#E7ECF2] bg-[#FAF9F6]">
-        <Container>
-          <nav aria-label="مسار التنقل" className="py-3 text-sm text-[#52647A]">
-            <Link href="/" className="hover:text-[#A47B2D]">
-              الرئيسية
-            </Link>
-            <span className="mx-2 text-[#C8A253]" aria-hidden="true">
-              /
-            </span>
-            <span aria-current="page" className="font-bold text-[#082B50]">
-              الجامعات
-            </span>
-          </nav>
-        </Container>
-      </div>
-      {/* <section
+      <section
         aria-labelledby="directory-title"
-        className="overflow-hidden bg-[#F3F7FA]"
+        className="relative isolate overflow-hidden border-b border-[#E7ECF2] bg-gradient-to-l from-[#FAFBFC] via-[#F4F8FB] to-[#EDF4F9]"
       >
-        <Container className="grid items-center gap-2 py-7 sm:py-8 md:grid-cols-2 md:gap-5 md:py-5">
-          <div className="relative z-10 py-2 md:py-5">
-            <p className="text-sm font-bold text-[#A47B2D]">الجامعات</p>
-            <h1
-              id="directory-title"
-              className="mt-2 text-3xl font-bold leading-[1.4] text-[#082B50] sm:text-4xl lg:text-[2.75rem]"
-            >
+        <div className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-1/2 opacity-25 md:w-[42%] md:opacity-100" aria-hidden="true">
+          <Image src="/images/universities/university-guide-illustration.png" alt="" fill loading="eager" sizes="(min-width: 768px) 42vw, 50vw" className="object-contain object-left-center" />
+          <div className="absolute inset-0 bg-gradient-to-l from-[#F4F8FB] via-[#F4F8FB]/15 to-transparent" />
+        </div>
+        <Container className={`${pageContainerClass} ${innerPageHero.content}`}>
+          <nav aria-label="مسار التنقل" className={innerPageHero.breadcrumb}>
+            <Link href="/" className="hover:text-[#A47B2D]">الرئيسية</Link>
+            <span className="mx-2 text-[#C8A253]" aria-hidden="true">/</span>
+            <span aria-current="page" className="font-bold text-[#082B50]">الجامعات</span>
+          </nav>
+          <div className="pb-1 md:w-[58%] md:pb-2">
+            <p className="mb-1 text-sm font-bold text-[#A47B2D]">اكتشف خياراتك</p>
+            <h1 id="directory-title" className={innerPageHero.title}>
               الدليل الجامعي الشامل
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-[#52647A] sm:text-base">
+            <p className="mt-2 max-w-2xl text-sm leading-7 text-[#52647A] sm:text-base sm:leading-8">
               استكشف الجامعات المنشورة وقارن الخيارات المتاحة لتختار ما يناسب
               رحلتك الدراسية.
             </p>
           </div>
-          <div className="relative h-36 w-full sm:h-44 md:h-52 lg:h-60">
-            <Image
-              src="/images/universities/university-guide-illustration.png"
-              alt=""
-              fill
-              sizes="(min-width: 768px) 50vw, 100vw"
-              className="object-contain object-bottom md:object-left-bottom"
-              priority
-            />
-          </div>
         </Container>
-      </section> */}
-      <Container className="py-10 sm:py-14">
+      </section>
+      <Container className={`${pageContainerClass} pb-6 pt-3 sm:pb-10 sm:pt-4 lg:pb-12`}>
         <div className="grid gap-7 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)]">
           <UniversityDirectoryFilters values={values} groups={groups} filterError={countryResponse.status === "rejected" || facetResponse.status === "rejected"} />
           <section

@@ -124,15 +124,15 @@ test("directory-only card styling emphasizes the CTA and fixes RTL cell padding 
   const refined = render("directory");
   const shared = render(undefined);
   assert.ok(refined.includes("bg-[#082B50] text-white"));
-  assert.ok(refined.includes("hover:border-[#C8A253] hover:bg-[#123D6A]"));
-  assert.ok(refined.includes("focus-visible:outline-offset-2"));
+  assert.ok(refined.includes("group-hover:border-[#C8A253] group-hover:bg-[#123D6A]"));
+  assert.ok(refined.includes("focus-visible:outline-offset-4"));
   assert.ok(refined.includes(`href="/scholarships/${scholarship.slug}"`));
-  assert.ok(refined.includes(`aria-label="التفاصيل والتقديم: ${scholarship.titleAr}"`));
+  assert.ok(refined.includes(`aria-labelledby="scholarship-title-${scholarship.id}"`));
   const metadata = refined.match(/<dl[^>]*>[\s\S]*?<\/dl>/)[0];
   assert.equal((metadata.match(/class="relative[^\"]*px-2/g) ?? []).length, 3);
   assert.equal(metadata.includes("divide-x-reverse"), false);
   assert.ok(shared.includes("divide-x-reverse"));
-  assert.ok(shared.includes("border-[#D9BF8E] text-[#123D6A] hover:bg-[#F9F4EA]"));
+  assert.ok(shared.includes("border-[#D9BF8E] text-[#123D6A] group-hover:bg-[#F9F4EA]"));
   for (const field of ["titleAr", "studyLevel", "fundingType"]) assert.ok(refined.includes(scholarship[field]));
 });
 
@@ -154,14 +154,14 @@ test("Scholarships route uses the approved real hero image, compact toolbar, and
   assert.ok(hero.includes("md:w-[58%]"));
   assert.equal(hero.includes("<svg"), false);
   for (const text of ["الرئيسية", "اكتشف فرصتك", "المنح الدراسية", "تصفح أحدث المنح الدراسية المتوفرة من جامعات وحكومات حول العالم وابدأ رحلتك الأكاديمية الآن."]) assert.ok(hero.includes(text));
-  assert.equal((html.match(/<article\b/g) ?? []).length, 12);
-  assert.equal((html.match(/bg-\[#082B50\] text-white hover:border/g) ?? []).length, 12);
+  assert.equal((html.match(/data-scholarship-card=/g) ?? []).length, 12);
+  assert.equal((html.match(/bg-\[#082B50\] text-white group-hover:border/g) ?? []).length, 12);
   assert.ok(html.includes('aria-expanded="false" aria-controls="scholarship-advanced"'));
   assert.ok(html.includes('id="scholarship-advanced" hidden=""'));
-  assert.ok(html.includes("lg:w-80 lg:shrink-0"));
-  assert.equal(calls.length, 3);
-  assert.equal(calls.find((call) => call.name === "getScholarships").args[0].limit, 12);
-  assert.equal(calls.find((call) => call.name === "getScholarships").args[0].page, 1);
+  assert.ok(html.includes("md:max-w-80"));
+  assert.equal(calls.length, 4);
+  assert.ok(calls.filter((call) => call.name === "getScholarships").some((call) => call.args[0].featured === "true" && call.args[0].limit === 5));
+  assert.ok(calls.filter((call) => call.name === "getScholarships").some((call) => call.args[0].limit === 12 && call.args[0].page === 1));
 });
 
 const pageData = (items = [], page = 1, limit = 12, total = items.length) => ({ items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
@@ -230,8 +230,8 @@ test("Live page keeps server-side combinations/sort/page, renders published CLOS
   assert.equal(route.calls.length, 4);
   const query = route.calls.find((row) => row.url === "/scholarships").params;
   assert.deepEqual(query, { page: 2, limit: 12, search: "منحة", featured: "true", country: "romania", university: "real-university", studyLevel: "MASTER", fundingType: "GOVERNMENT_FUNDED", applicationStatus: "CLOSED", sort: "deadline" });
-  for (const text of ["منحة منشورة", "التقديم مغلق", "علم رومانيا", "الجامعة المرتبطة", "ماجستير", "تمويل حكومي", "https://media.example/real.jpg", "/scholarships/real-scholarship"]) assert.ok(html.includes(text), text);
-  assert.equal((html.match(/<article\b/g) ?? []).length, 1);
+  for (const text of ["منحة منشورة", "التقديم مغلق", "الجامعة المرتبطة", "ماجستير", "تمويل حكومي", "https://media.example/real.jpg", "/scholarships/real-scholarship"]) assert.ok(html.includes(text), text);
+  assert.equal((html.match(/data-scholarship-card=/g) ?? []).length, 1);
   assert.ok(html.includes("data-balanced-cards"));
   assert.ok(html.includes("14"));
   assert.ok(html.includes("ماجستير (3)"));

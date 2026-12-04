@@ -32,14 +32,14 @@ export default async function ServicesPage({
 }) {
   const demo = isPublicDemoMode();
   const page = demo ? 1 : servicesDirectoryPage((await searchParams)?.page);
-  const params = { limit: 5, sort: "manual" as const, ...(demo ? {} : { page }) };
+  const params = demo ? { limit: 5, sort: "manual" as const } : { limit: 5, page };
   const result = await (demo
     ? getServices(params)
     : getFeaturedFirstPage(params, (request) => getServices(request).then((data) => parseServicesDirectory(data, request.page ?? 1, request.limit ?? 5)))
   ).catch(() => null);
   const published = result?.items ?? [];
   if (!demo && result && page > Math.max(1, result.pagination.totalPages)) redirect(result.pagination.totalPages > 1 ? `/services?page=${result.pagination.totalPages}` : "/services");
-  return <main className="bg-[#F8FAFD] pb-8 text-primary">
+  return <main className="bg-[#F8FAFD] pb-6 text-primary sm:pb-10 lg:pb-12">
     <section aria-labelledby="services-title" className="relative isolate overflow-hidden border-b border-[#E2E9F0] bg-gradient-to-l from-white to-[#EDF4F9]">
       <div data-services-hero-art className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-1/2 opacity-35 md:w-[42%] md:opacity-100"><Image src="/images/services/services-hero.png" alt="قبعة تخرج وكتب وكرة أرضية" fill loading="eager" sizes="(min-width: 768px) 42vw, 50vw" className="object-contain object-bottom md:object-cover md:object-center" /><span aria-hidden="true" className="absolute inset-0 bg-gradient-to-l from-[#F8FAFD] via-transparent to-transparent" /></div>
       <Container className={innerPageHero.content}>

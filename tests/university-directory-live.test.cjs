@@ -262,7 +262,7 @@ test("Sidebar filters/reset/sort and mobile dialog preserve interaction and rese
   assert.ok(pushes.at(-1).includes("country=romania"));
   assert.ok(pushes.at(-1).includes("major=engineering"));
   assert.equal(pushes.at(-1).includes("page="), false);
-  walk(tree, (node) => node.type === "input" && node.props.type === "checkbox")[0].props.onChange({ target: { checked: true } });
+  walk(tree, (node) => node.props?.label === "الجامعات المميزة فقط")[0].props.onCheckedChange(true);
   assert.ok(pushes.at(-1).includes("featured=true"));
   walk(tree, (node) => node.type === "button" && text(node).includes("مسح الفلاتر"))[0].props.onClick();
   assert.equal(pushes.at(-1), "/universities");

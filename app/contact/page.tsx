@@ -31,7 +31,7 @@ export default async function ContactPage() {
     settingsFailed = true;
   }
   return (
-    <main className="bg-[#F5F8FC] pb-8 pt-4 text-[#082B50] sm:pb-10">
+    <main className="bg-[#F5F8FC] pb-6 pt-4 text-[#082B50] sm:pb-10 lg:pb-12">
       <Container className="max-w-7xl">
         <section
           aria-labelledby="contact-title"

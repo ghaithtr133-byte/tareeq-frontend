@@ -16,7 +16,7 @@ export function ScholarshipDirectoryCard({ scholarship, media, variant = "defaul
   const status = live ? directoryApplicationStatus(scholarship) : scholarshipStatus(scholarship);
   const deadline = scholarshipDeadline(scholarship.verifiedDeadline);
   return (
-    <article className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#E0E8F0] bg-white shadow-[0_6px_20px_-8px_rgba(8,43,80,0.12)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-lg focus-within:ring-2 focus-within:ring-accent motion-reduce:transform-none motion-reduce:transition-none">
+    <Link href={`/scholarships/${scholarship.slug}`} data-scholarship-card={scholarship.id} aria-labelledby={`scholarship-title-${scholarship.id}`} className="group flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border border-[#E0E8F0] bg-white shadow-[0_6px_20px_-8px_rgba(8,43,80,0.12)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none">
       <div className="relative aspect-[5/2] overflow-hidden bg-[#EAF0F6]">
         {live ? <ScholarshipDirectoryMedia src={scholarship.imageUrl} alt={scholarship.imageAltAr || scholarship.titleAr} /> : media ? <Image src={media.src} alt={media.alt} fill sizes="(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 100vw" className={`object-cover contrast-[1.05] saturate-[1.15] ${media.src.includes("/trust/") ? "brightness-110" : "brightness-100"}`} style={{ objectPosition: media.position ?? "center" }} /> : (
           <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#226EAB] via-[#124E80] to-[#082B50]" aria-hidden="true">
@@ -30,10 +30,10 @@ export function ScholarshipDirectoryCard({ scholarship, media, variant = "defaul
         </div>
       </div>
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
-        <h2 className="text-lg font-bold leading-7 text-[#082B50] [overflow-wrap:anywhere]">{scholarship.titleAr}</h2>
+        <h2 id={`scholarship-title-${scholarship.id}`} className="text-lg font-bold leading-7 text-[#082B50] [overflow-wrap:anywhere]">{scholarship.titleAr}</h2>
         {scholarship.titleEn ? <p dir="ltr" className="mt-0.5 text-right text-sm leading-5 text-[#405878] [overflow-wrap:anywhere]">{scholarship.titleEn}</p> : null}
         <div className="mb-3 mt-3 flex items-center gap-2.5 text-sm leading-6">
-          {scholarship.country?.nameAr || live ? <ScholarshipCountryFlag slug={scholarship.country?.slug ?? ""} name={scholarship.country?.nameAr ?? "الدولة"} /> : null}
+          {scholarship.country?.nameAr || live ? <ScholarshipCountryFlag slug={scholarship.country?.slug ?? ""} name={scholarship.country?.nameAr ?? "الدولة"} countryCode={scholarship.country?.countryCode} /> : null}
           <div className="min-w-0">
             {scholarship.country?.nameAr || live ? <p className="font-bold text-[#173D68]">{scholarship.country?.nameAr || scholarshipUnavailable("الدولة")}</p> : null}
             {scholarship.university?.nameAr || (live && scholarship.universityId) ? <p className="flex items-start gap-1 text-xs leading-5 text-[#60738B]"><Building2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /><span>{scholarship.university?.nameAr || scholarshipUnavailable("الجامعة")}</span></p> : null}
@@ -44,10 +44,10 @@ export function ScholarshipDirectoryCard({ scholarship, media, variant = "defaul
           <div className="relative flex min-w-0 items-center gap-1.5 px-2"><dt className="shrink-0"><Coins className="size-4 text-[#52759B]" aria-hidden="true" /><span className="sr-only">التمويل</span></dt><dd className="[overflow-wrap:anywhere]">{live ? directoryScholarshipLabel(scholarship.fundingType, "funding") : scholarship.fundingType || "غير محدد"}</dd></div>
           <div className={`relative min-w-0 ${directory ? "px-2" : "ps-2"}`}><dt className="mb-0.5 flex items-center gap-1 text-[0.6875rem] text-[#60738B]"><CalendarDays className="size-4 shrink-0 text-[#52759B]" aria-hidden="true" />الموعد</dt><dd>{deadline ? <time dateTime={scholarship.verifiedDeadline!}>{deadline}</time> : live ? scholarshipUnavailable("موعد التقديم") : "الموعد غير محدد"}</dd></div>
         </dl>
-        <Link href={`/scholarships/${scholarship.slug}`} className={`flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${directory ? "border-[#082B50] bg-[#082B50] text-white hover:border-[#C8A253] hover:bg-[#123D6A]" : "border-[#D9BF8E] text-[#123D6A] hover:bg-[#F9F4EA]"}`} aria-label={`التفاصيل والتقديم: ${scholarship.titleAr}`}>
+        <span className={`flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-bold transition-colors ${directory ? "border-[#082B50] bg-[#082B50] text-white group-hover:border-[#C8A253] group-hover:bg-[#123D6A]" : "border-[#D9BF8E] text-[#123D6A] group-hover:bg-[#F9F4EA]"}`}>
           التفاصيل والتقديم <ArrowLeft className="size-4" aria-hidden="true" />
-        </Link>
+        </span>
       </div>
-    </article>
+    </Link>
   );
 }

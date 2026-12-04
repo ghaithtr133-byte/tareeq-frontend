@@ -54,7 +54,7 @@ export default async function UniversityDetailPage({ params }: Props) {
     demo ? Promise.resolve(null) : loadUniversityFaqs(university.slug),
   ]);
   const live: LiveDetailSections | undefined = programs && admissions && gallery && faqs ? { programs, admissions, gallery, faqs } : undefined;
-  return <main className="bg-[#F5F8FC] pb-10 sm:pb-14">
+  return <main className="bg-[#F5F8FC] pb-6 sm:pb-10 lg:pb-12">
     <section aria-labelledby="university-title" className="border-b bg-gradient-to-l from-[#F5F8FC] to-[#EDF3F8]">
       <Container className={innerPageHero.content}>
         <nav aria-label="مسار التنقل" className={innerPageHero.breadcrumb}><ol className="flex flex-wrap items-center gap-x-2 gap-y-1"><li><Link href="/" className="rounded hover:text-primary focus-visible:outline-2 focus-visible:outline-accent">الرئيسية</Link></li><li aria-hidden="true">/</li><li><Link href="/universities" className="rounded hover:text-primary focus-visible:outline-2 focus-visible:outline-accent">الجامعات</Link></li><li aria-hidden="true">/</li><li aria-current="page">{university.nameAr}</li></ol></nav>
@@ -63,7 +63,7 @@ export default async function UniversityDetailPage({ params }: Props) {
             <div className="flex items-start gap-3 sm:gap-4"><UniversityHeroLogo src={content.logo} name={university.nameAr} /><div className="min-w-0"><h1 id="university-title" className={innerPageHero.title}>{university.nameAr}</h1>{university.nameEn ? <p dir="ltr" className="mt-1 text-right text-sm leading-6 text-primary/85 [overflow-wrap:anywhere] sm:text-base">{university.nameEn}</p> : null}</div></div>
             <p className="mt-3 line-clamp-2 text-sm leading-7 text-muted-foreground">{university.overviewAr || detailUnavailable("نبذة الجامعة")}</p>
             <dl className="mt-4 flex flex-wrap gap-3 text-sm">
-              <div className="flex min-w-0 items-center gap-3 rounded-xl border bg-white px-4 py-2.5"><ScholarshipCountryFlag slug={university.country?.slug ?? ""} name={university.country?.nameAr ?? "الدولة"} /><div><dt className="text-xs text-muted-foreground">الدولة</dt><dd className="mt-1 font-bold text-primary">{homeCardText(university.country?.nameAr, "الدولة", original?.country)}</dd></div></div>
+              <div className="flex min-w-0 items-center gap-3 rounded-xl border bg-white px-4 py-2.5"><ScholarshipCountryFlag slug={university.country?.slug ?? ""} name={university.country?.nameAr ?? "الدولة"} countryCode={university.country?.countryCode} /><div><dt className="text-xs text-muted-foreground">الدولة</dt><dd className="mt-1 font-bold text-primary">{homeCardText(university.country?.nameAr, "الدولة", original?.country)}</dd></div></div>
               <div className="flex min-w-0 items-center gap-3 rounded-xl border bg-white px-4 py-2.5"><MapPin className="size-5 text-accent" aria-hidden="true" /><div><dt className="text-xs text-muted-foreground">المدينة</dt><dd className="mt-1 font-bold text-primary">{homeCardText(university.cityAr, "المدينة", original?.city)}</dd></div></div>
             </dl>
           </div>

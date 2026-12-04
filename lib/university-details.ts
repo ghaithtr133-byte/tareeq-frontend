@@ -31,9 +31,22 @@ export function emptyUniversityContent(): UniversityDetailContent {
   return { programs: [], admissions: [], gallery: [], faqs: [], logo: null };
 }
 export type ProgramFilters = { search: string; level: string; language: string; faculty: string };
+/** Normalizes spelling variants only; it does not create synonyms or infer majors. */
+export function normalizeProgramText(value: string) {
+  return value
+    .toLocaleLowerCase("ar")
+    .normalize("NFD")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/ـ/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 export function filterUniversityPrograms(programs: UniversityProgram[], filters: ProgramFilters) {
-  const search = filters.search.trim().toLocaleLowerCase();
-  return programs.filter((program) => (!search || program.name.toLocaleLowerCase().includes(search))
+  const search = normalizeProgramText(filters.search);
+  return programs.filter((program) => (!search || [program.name, program.nameEn, program.academicMajor].some((value) => value && normalizeProgramText(value).includes(search)))
     && (!filters.level || program.level === filters.level)
     && (!filters.language || program.language === filters.language)
     && (!filters.faculty || program.faculty === filters.faculty));

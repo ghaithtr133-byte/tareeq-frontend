@@ -37,14 +37,14 @@ export default async function StudyAbroadPage({
     search:
       parsed.search && parsed.search.length <= 200 ? parsed.search : undefined,
     featured: parsed.featured === "true" ? "true" : undefined,
-    sort: parsed.sort ?? "manual",
+    sort: parsed.sort,
     page: parsed.page,
     limit: 6,
   } as const;
   const values = {
     search: params.search ?? "",
     featured: params.featured === "true",
-    sort: params.sort,
+    sort: params.sort ?? "newest",
   } as const;
   const countries = await getFeaturedFirstPage(params, (request) =>
     getCountries(request).then((data) => parseDestinationDirectory(data, request.limit ?? 6)),
@@ -52,12 +52,12 @@ export default async function StudyAbroadPage({
   const paginationParams: RouteSearchParams = {
     ...(params.search ? { search: params.search } : {}),
     ...(params.featured ? { featured: params.featured } : {}),
-    ...(params.sort !== "manual" ? { sort: params.sort } : {}),
+    ...(params.sort ? { sort: params.sort } : {}),
   };
   const retryQuery = new URLSearchParams({
     ...(params.search ? { search: params.search } : {}),
     ...(params.featured ? { featured: params.featured } : {}),
-    ...(params.sort !== "manual" ? { sort: params.sort } : {}),
+    ...(params.sort ? { sort: params.sort } : {}),
     ...(params.page ? { page: String(params.page) } : {}),
   }).toString();
 
@@ -69,7 +69,7 @@ export default async function StudyAbroadPage({
     const query = new URLSearchParams({
       ...(params.search ? { search: params.search } : {}),
       ...(params.featured ? { featured: params.featured } : {}),
-      ...(params.sort !== "manual" ? { sort: params.sort } : {}),
+      ...(params.sort ? { sort: params.sort } : {}),
       page: String(countries.pagination.totalPages),
     }).toString();
     redirect(`/study-abroad?${query}`);
@@ -119,7 +119,7 @@ export default async function StudyAbroadPage({
           </div>
         </Container>
       </section>
-      <Container className={`${pageContainerClass} py-3 sm:py-4`}>
+      <Container className={`${pageContainerClass} pb-6 pt-3 sm:pb-10 sm:pt-4 lg:pb-12`}>
         <StudyAbroadFilters values={values}>
           <section
             id="destination-results"

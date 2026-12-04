@@ -15,8 +15,10 @@ const unique = <T extends { id: string }>(items: T[]) => {
   return items.filter((item) => !seen.has(item.id) && !!seen.add(item.id));
 };
 
+const promotedLimit = 5;
+
 /**
- * Creates one stable virtual sequence: the first three featured records, then
+ * Creates one stable virtual sequence: the first five featured records, then
  * the Backend's original filtered order without those records. Both queries
  * apply the same filters, and every page slices that one sequence on the
  * server. No catalogue is downloaded to the browser or re-sorted per page.
@@ -35,12 +37,16 @@ export async function getFeaturedFirstPage<T extends { id: string }, P extends F
   const existingExcluded = ids(params.excludeIds);
   let promotedResponse: PublicList<T>;
   try {
-    promotedResponse = await load({ ...params, page: 1, limit: 3, featured: "true" } as P);
+    // The public API documents featured=true without sort as featuredAt DESC.
+    // Omit any regular-list sort here without changing the remaining sequence.
+    const promotionParams = { ...params } as P & { sort?: unknown };
+    delete promotionParams.sort;
+    promotedResponse = await load({ ...promotionParams, page: 1, limit: promotedLimit, featured: "true" } as P);
   } catch {
     // The primary list remains usable if the optional promotion lookup fails.
     return load(params);
   }
-  const promoted = unique(promotedResponse.items).slice(0, 3);
+  const promoted = unique(promotedResponse.items).slice(0, promotedLimit);
   if (!promoted.length) return load(params);
 
   const excluded = Array.from(new Set(existingExcluded.concat(promoted.map((item) => item.id))));
@@ -63,14 +69,16 @@ export async function getFeaturedFirstPage<T extends { id: string }, P extends F
   } catch {
     return load(params);
   }
-  const remainder = first.items.slice(firstOffset, firstOffset + remainingNeeded);
+  // `excludeIds` is enforced by the Backend. Keep a local final guard so an
+  // unexpected repeated record can never duplicate an already promoted card.
+  const remainder = first.items.filter((item) => !excluded.includes(item.id)).slice(firstOffset, firstOffset + remainingNeeded);
 
   // The requested window can cross exactly one Backend page boundary because
   // the remote page size equals the public page size.
   if (remainder.length < remainingNeeded && firstOffset + remainingNeeded > limit) {
     try {
       const second = await load({ ...remainingRequest, page: firstRemainingPage + 1 } as P);
-      remainder.push(...second.items.slice(0, remainingNeeded - remainder.length));
+      remainder.push(...second.items.filter((item) => !excluded.includes(item.id)).slice(0, remainingNeeded - remainder.length));
     } catch {
       return load(params);
     }

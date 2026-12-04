@@ -68,11 +68,11 @@ test("every Demo country has associated facts/FAQs and its own image and filtere
 
 test("Live renders only real fields, including the published nested student facts and fixed study-guide sections", async () => {
   const guide = [
+    { id: "guide-3", section: "COSTS_STUDENT_LIFE", titleAr: "الحياة الطلابية المنشورة", bodyAr: "محتوى الحياة الطلابية المنشور", displayOrder: 2 },
     { id: "guide-1", section: "ACADEMIC_SYSTEM", titleAr: "النظام الأكاديمي المنشور", bodyAr: "محتوى النظام المنشور", displayOrder: 0 },
     { id: "guide-2", section: "ADMISSION_DOCUMENTS", titleAr: "الوثائق المنشورة", bodyAr: "محتوى الوثائق المنشور", displayOrder: 1 },
-    { id: "guide-3", section: "COSTS_STUDENT_LIFE", titleAr: "الحياة الطلابية المنشورة", bodyAr: "محتوى الحياة الطلابية المنشور", displayOrder: 2 },
   ];
-  const country = { ...data.publicDemoContent.countries[1], slug: "تركيا-الدراسة", introductionAr: "نص واحد", detailsAr: "نص واحد", imageUrl: null, studentFacts: { studyLanguageAr: "لغة منشورة", tuitionSummaryAr: "رسوم منشورة", admissionSummaryAr: "قبول منشور", applicationDatesSummaryAr: "مواعيد منشورة" }, studyGuide: guide };
+  const country = { ...data.publicDemoContent.countries[1], slug: "تركيا-الدراسة", countryCode: "lb", introductionAr: "نص واحد", detailsAr: "نص واحد", imageUrl: null, studentFacts: { studyLanguageAr: "لغة منشورة", tuitionSummaryAr: "رسوم منشورة", admissionSummaryAr: "قبول منشور", applicationDatesSummaryAr: "مواعيد منشورة" }, studyGuide: guide };
   const html = renderToStaticMarkup(await route(false, country).default(props));
   assert.equal((html.match(/نص واحد/g) ?? []).length, 1);
   assert.equal(html.includes('id="country-information-title"'), true);
@@ -80,10 +80,16 @@ test("Live renders only real fields, including the published nested student fact
   assert.equal(html.includes('id="country-guide-title"'), true);
   assert.equal((html.match(/data-country-fact/g) ?? []).length, 4);
   assert.equal((html.match(/data-country-guide-panel/g) ?? []).length, 3);
+  assert.ok(html.includes("fi-lb"));
+  assert.ok(html.includes('aria-label="علم تركيا"'));
   assert.equal(html.includes("خطة بحث توضيحية"), false);
   assert.equal(html.includes("التركية أو الإنجليزية"), false);
   for (const text of ["لغة منشورة", "رسوم منشورة", "قبول منشور", "مواعيد منشورة"]) assert.ok(html.includes(text), text);
   for (const item of guide) { assert.ok(html.includes(item.titleAr)); assert.ok(html.includes(item.bodyAr)); }
+  assert.ok(html.indexOf("النظام الأكاديمي المنشور") < html.indexOf("الوثائق المنشورة"));
+  assert.ok(html.indexOf("الوثائق المنشورة") < html.indexOf("الحياة الطلابية المنشورة"));
+  const guideSection = html.match(/<section aria-labelledby="country-guide-title"[\s\S]*?<\/section>/)[0];
+  assert.equal(guideSection.includes("محتوى الدليل غير متاح حالياً"), false);
   assert.ok(html.includes(`/universities?${new URLSearchParams({ country: country.slug })}`));
   const metadata = await route(false, country).generateMetadata(props);
   assert.equal(metadata.description, country.seoDescriptionAr);

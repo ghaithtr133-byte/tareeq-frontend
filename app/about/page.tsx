@@ -32,7 +32,7 @@ export default async function AboutPage() {
   const { demo, profile, identity, services } = await loadAboutPage();
   const content = profile.status === "ready" ? profile.content : undefined;
   const name = identity.status === "fulfilled" ? identity.value.academyNameAr : undefined;
-  return <main dir="rtl" className="bg-[#F7F9FC] pb-8 text-[#082B50]">
+  return <main dir="rtl" className="bg-[#F7F9FC] pb-6 text-[#082B50] sm:pb-10 lg:pb-12">
     <section aria-labelledby="about-title" className="relative isolate overflow-hidden border-b border-[#284969] bg-[#082B50] text-white">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_15%_60%,rgba(200,162,83,0.15),transparent_60%)]" />
       <Container className="grid min-w-0 items-center gap-5 py-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:py-10">

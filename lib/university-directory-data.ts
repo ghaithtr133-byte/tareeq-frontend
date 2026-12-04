@@ -69,7 +69,7 @@ export function joinDirectoryCountries(universities: PublicList<DirectoryUnivers
     const country = byId.get(university.countryId);
     // Public list currently supplies IDs only. Reuse the single bounded lookup;
     // never infer a country from a name, Demo fixture or featured row position.
-    return { ...university, country: country ? { id: country.id, slug: country.slug, nameAr: country.nameAr, nameEn: country.nameEn } : undefined };
+    return { ...university, country: country ? { id: country.id, slug: country.slug, countryCode: country.countryCode, nameAr: country.nameAr, nameEn: country.nameEn } : undefined };
   }) };
 }
 
