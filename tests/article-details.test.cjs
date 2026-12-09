@@ -106,6 +106,9 @@ test("article detail removes the table-of-contents UI while retaining stable hea
   assert.equal(page.includes("ArticleTableOfContents"), false);
   assert.equal(page.includes("ArticleReadingLayout"), false);
   assert.equal(page.includes("buildArticleToc"), false);
+  assert.ok(page.includes("lg:sticky lg:top-24"));
+  assert.equal(page.includes("overflow-y-auto"), false);
+  assert.equal(page.includes("max-h-[calc(100dvh-7rem)]"), false);
 });
 
 test("recommendation cards only render published scholarships with an effective open status", () => {
@@ -144,6 +147,7 @@ test("all consultation links use the configured WhatsApp destination and have no
   assert.ok(html.includes("تواصل عبر واتساب"));
   assert.equal(html.includes("قدّم الآن"), false);
   assert.equal(html.includes("<form"), false);
+  assert.equal(html.includes("[&gt;a]:w-full"), false);
   assert.ok(html.includes('rel="noopener noreferrer"'));
 });
 

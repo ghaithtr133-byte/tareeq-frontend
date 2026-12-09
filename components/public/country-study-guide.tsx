@@ -1,18 +1,18 @@
 import { BookOpen, ClipboardList, Wallet } from "lucide-react";
 import { Container } from "@/components/layout/container";
-import { EmptyState } from "@/components/ui/content-state";
 import type { CountryStudyGuideSection } from "@/lib/api-client/public-content";
+import { isMeaningfulCountryContent } from "@/lib/country-detail-content";
 
 export type CountryStudyGuidePanel = { section: CountryStudyGuideSection; title: string; content: string };
 const icons = [BookOpen, ClipboardList, Wallet];
 
 export function CountryStudyGuide({ countryName, panels, demo = false }: { countryName: string; panels: readonly CountryStudyGuidePanel[]; demo?: boolean }) {
-  const available = panels.filter((panel) => typeof panel.content === "string" && panel.content.trim());
+  const available = panels.filter((panel) => isMeaningfulCountryContent(panel.content));
+  if (!available.length) return null;
   return <section aria-labelledby="country-guide-title" className="py-6 sm:py-8">
     <Container>
       <h2 id="country-guide-title" className="text-2xl font-bold leading-[1.5] sm:text-3xl">دليلك للدراسة في {countryName}</h2>
       {demo ? <p className="mt-2 text-xs leading-6 text-[#52647A]">خطة بحث توضيحية للعرض التجريبي؛ ليست متطلبات قبول أو تكاليف أو مواعيد رسمية.</p> : null}
-      {!available.length ? <EmptyState className="mt-4" title="محتوى الدليل غير متاح حالياً" description="يمكنك العودة لاحقاً للاطلاع على إرشادات هذه الوجهة." /> : null}
       <div className="mt-4 grid items-start gap-3 lg:grid-cols-3">
         {available.map((panel, index) => { const Icon = icons[index % icons.length]; return <article key={panel.title} data-country-guide-panel className="min-w-0 rounded-xl border border-[#E2E8EF] bg-white">
           <div className="flex min-h-16 items-center gap-3 rounded-t-xl p-4 text-sm font-bold leading-7 text-[#082B50]">

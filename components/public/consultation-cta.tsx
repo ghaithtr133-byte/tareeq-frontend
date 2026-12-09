@@ -15,9 +15,10 @@ type ConsultationCtaProps = Omit<ComponentPropsWithoutRef<"section">, "title" | 
   backgroundImage?: string;
   decoration?: ReactNode;
   note?: ReactNode;
+  compactActionFullWidth?: boolean;
 };
 
-export function ConsultationCta({ as: Tag = "section", variant = "closing", titleId, title, description, action, eyebrow, backgroundImage, decoration, note, className, ...props }: ConsultationCtaProps) {
+export function ConsultationCta({ as: Tag = "section", variant = "closing", titleId, title, description, action, eyebrow, backgroundImage, decoration, note, compactActionFullWidth = true, className, ...props }: ConsultationCtaProps) {
   const compact = variant === "contextual";
   return (
     <Tag {...props} data-consultation-cta={variant} aria-labelledby={titleId} className={cn("relative isolate min-w-0 overflow-hidden rounded-2xl border border-[#284969] bg-[#082B50] p-5 text-start text-white", !compact && "sm:p-6", className)}>
@@ -30,7 +31,7 @@ export function ConsultationCta({ as: Tag = "section", variant = "closing", titl
         {eyebrow ? <p className="mb-1 text-xs font-bold leading-6 text-[#E2C483]">{eyebrow}</p> : null}
         <h2 id={titleId} className={compact ? "text-lg font-bold leading-8" : "text-xl font-bold leading-8"}>{title}</h2>
         <p className={cn("mt-1 text-sm leading-7 text-white/85", !compact && "max-w-xl")}>{description}</p>
-        <div className={cn("mt-3 flex min-w-0 flex-wrap gap-2", compact && "[&>a]:w-full [&>button]:w-full")}>{action}</div>
+        <div className={cn("mt-3 flex min-w-0 flex-wrap gap-2", compact && compactActionFullWidth && "[&>a]:w-full [&>button]:w-full")}>{action}</div>
         {note ? <p className="mt-3 text-xs leading-6 text-white/75">{note}</p> : null}
       </div>
     </Tag>

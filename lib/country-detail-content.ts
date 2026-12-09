@@ -1,13 +1,23 @@
 import type { CountryInformationItem } from "@/components/public/country-information";
 import type { CountryStudyGuidePanel } from "@/components/public/country-study-guide";
-import { homeCardText } from "@/lib/homepage-card-content";
 import type { Country, CountryStudyGuideSection } from "@/lib/api-client/public-content";
 
 export const countryFactTitles = ["لغة الدراسة", "التكاليف الدراسية", "متطلبات القبول", "مواعيد التقديم"] as const;
 
 // Frontend presentation slots, not fields inferred from detailsAr or a future API.
+const unavailableCountryContent = new Set(["غير متوفر حالياً", "المحتوى غير متوفر حالياً", "غير محدد"]);
+
+export function isMeaningfulCountryContent(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const normalized = value.trim().replace(/\s+/g, " ");
+  return Boolean(normalized) && !unavailableCountryContent.has(normalized) && !normalized.endsWith("(غير متوفر حالياً)");
+}
+
 export function completeCountryFacts(items: readonly CountryInformationItem[] = []) {
-  return countryFactTitles.map((title) => ({ title, value: homeCardText(items.find((item) => item.title === title || (title === "مواعيد التقديم" && item.title === "مواعيد الدراسة"))?.value, title) }));
+  return countryFactTitles.flatMap((title) => {
+    const value = items.find((item) => item.title === title || (title === "مواعيد التقديم" && item.title === "مواعيد الدراسة"))?.value;
+    return isMeaningfulCountryContent(value) ? [{ title, value: value.trim() }] : [];
+  });
 }
 
 /** Map only documented public country facts; never infer facts from the overview. */
@@ -39,7 +49,7 @@ export function approvedCountryGuide(name: string): CountryStudyGuidePanel[] {
 export function countryStudyGuide(country: Country): CountryStudyGuidePanel[] {
   const entries = country.studyGuide ?? [];
   return guideSections.flatMap(({ section }) => {
-    const entry = entries.find((item) => item.section === section && item.titleAr.trim() && item.bodyAr.trim());
-    return entry ? [{ section, title: entry.titleAr, content: entry.bodyAr }] : [];
+    const entry = entries.find((item) => item.section === section && isMeaningfulCountryContent(item.bodyAr));
+    return entry ? [{ section, title: isMeaningfulCountryContent(entry.titleAr) ? entry.titleAr.trim() : guideSections.find((item) => item.section === section)!.title, content: entry.bodyAr.trim() }] : [];
   });
 }

@@ -1,13 +1,14 @@
 import { CalendarDays, Coins, FileText, Languages } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { completeCountryFacts } from "@/lib/country-detail-content";
+import { BalancedCardGrid } from "@/components/ui/balanced-card-grid";
 
 // Presentation data only. These are NOT additional Country API response fields.
 export type CountryInformationItem = { title: string; value: string };
 const icons = { "لغة الدراسة": Languages, "التكاليف الدراسية": Coins, "متطلبات القبول": FileText, "مواعيد الدراسة": CalendarDays, "مواعيد التقديم": CalendarDays };
 
 export function meaningfulCountryInformation(items: readonly CountryInformationItem[]) {
-  return items.filter((item) => item.title.trim() && item.value.trim()).filter((item, index, all) => all.findIndex((other) => other.title === item.title) === index).slice(0, 4);
+  return completeCountryFacts(items);
 }
 
 export function CountryInformationFact({ item, inline = false }: { item: CountryInformationItem; inline?: boolean }) {
@@ -20,12 +21,12 @@ export function CountryInformationFact({ item, inline = false }: { item: Country
 
 export function CountryInformation({ items, demo }: { items: readonly CountryInformationItem[]; demo: boolean }) {
   const facts = completeCountryFacts(items);
-  const grid = "sm:grid-cols-2 xl:grid-cols-4";
+  if (!facts.length) return null;
   return <section aria-labelledby="country-information-title" className="bg-[#EEF3F8] py-6">
     <Container>
       <h2 id="country-information-title" className="text-2xl font-bold leading-[1.5] text-[#082B50] sm:text-3xl">معلومات مهمة للطلاب</h2>
       {demo ? <p className="mt-2 text-xs leading-6 text-[#52647A]">أمثلة افتراضية للعرض فقط؛ ليست رسومًا أو شروطًا أو مواعيد رسمية حالية.</p> : null}
-      <div data-country-information-grid className={`mt-4 grid items-stretch gap-3 ${grid}`}>{facts.map((item) => <CountryInformationFact key={item.title} item={item} />)}</div>
+      <BalancedCardGrid data-country-information-grid columns={{ sm: 2, xl: 4 }} gap={4} className="mt-4">{facts.map((item) => <CountryInformationFact key={item.title} item={item} />)}</BalancedCardGrid>
     </Container>
   </section>;
 }

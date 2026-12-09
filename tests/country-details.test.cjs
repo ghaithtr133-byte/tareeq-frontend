@@ -231,11 +231,10 @@ test("country CTA reuses the readable shared overlay and keeps the secondary act
   assert.ok(source.includes('aspect-[2/1] overflow-hidden rounded-2xl'));
 });
 
-test("Study guide preserves its section on empty data and keeps all available panels visible", () => {
+test("Study guide hides the whole section when no meaningful content exists and keeps all available panels visible", () => {
   const { CountryStudyGuide } = loader(boundary)("components/public/country-study-guide.tsx");
   const empty = renderToStaticMarkup(React.createElement(CountryStudyGuide, { countryName: "تركيا", panels: [{ section: "ACADEMIC_SYSTEM", title: "غير متاح", content: " " }] }));
-  assert.ok(empty.includes('id="country-guide-title"'));
-  assert.ok(empty.includes("محتوى الدليل غير متاح حالياً"));
+  assert.equal(empty, "");
   const panels = fixtures.getDemoCountryDetails(data.publicDemoContent.countries[1]).guide;
   const html = renderToStaticMarkup(React.createElement(CountryStudyGuide, { countryName: "تركيا", panels }));
   assert.equal((html.match(/<article\b/g) ?? []).length, 3);
@@ -245,7 +244,7 @@ test("Study guide preserves its section on empty data and keeps all available pa
   assert.equal(source.includes("ChevronDown"), false);
 });
 
-test("Country information keeps all four original slots for zero to four available facts", () => {
+test("Country information renders only meaningful real facts and hides the section when none exist", () => {
   const local = loader(boundary);
   const { CountryDetails } = local("components/public/country-details.tsx");
   const { meaningfulCountryInformation } = local("components/public/country-information.tsx");
@@ -253,9 +252,9 @@ test("Country information keeps all four original slots for zero to four availab
   const facts = fixtures.getDemoCountryDetails(country).facts;
   for (const count of [0, 1, 2, 3, 4]) {
     const html = renderToStaticMarkup(React.createElement(CountryDetails, { country, demoDetails: null, overviewImage: null, information: facts.slice(0, count) }));
-    assert.equal((html.match(/data-country-fact/g) ?? []).length, 4);
-    assert.equal(html.includes('id="country-information-title"'), true);
-    assert.ok(html.includes("sm:grid-cols-2 xl:grid-cols-4"));
+    assert.equal((html.match(/data-country-fact/g) ?? []).length, count);
+    assert.equal(html.includes('id="country-information-title"'), count > 0);
+    if (count > 0) assert.ok(html.includes("sm:[--card-columns:2] xl:[--card-columns:4]"));
   }
   assert.equal(meaningfulCountryInformation([{ title: "", value: "x" }, { title: "x", value: " " }]).length, 0);
   assert.equal(meaningfulCountryInformation([facts[0], facts[0]]).length, 1);
@@ -274,23 +273,15 @@ test("Student facts and guide have distinct content, never extract unsupported f
   }
   const country = { ...data.publicDemoContent.countries[0], id: "live-country", imageUrl: null, introductionAr: null, detailsAr: "رسوم مزعومة 99999 ومواعيد مزعومة 2030-09-01" };
   const html = renderToStaticMarkup(await route(false, country).default(props));
-  const facts = html.match(/<section aria-labelledby="country-information-title"[\s\S]*?<\/section>/)[0];
-  const guide = html.match(/<section aria-labelledby="country-guide-title"[\s\S]*?<\/section>/)[0];
-  for (const title of ["لغة الدراسة", "التكاليف الدراسية", "متطلبات القبول", "مواعيد التقديم"]) assert.ok(facts.includes(`${title} (غير متوفر حالياً)`));
-  for (const fragment of [facts, guide]) {
-    assert.equal(fragment.includes("99999"), false);
-    assert.equal(fragment.includes("2030-09-01"), false);
-    assert.equal(fragment.includes("٤٬٠٠٠"), false);
-    assert.equal(fragment.includes("مارس ٢٠٢٧"), false);
-    assert.equal(fragment.includes("الرومانية أو الإنجليزية بحسب التخصص التجريبي"), false);
-  }
-  assert.ok(guide.includes("محتوى الدليل غير متاح حالياً"));
+  assert.equal(html.includes('id="country-information-title"'), false);
+  assert.equal(html.includes('id="country-guide-title"'), false);
+  for (const text of ["٤٬٠٠٠", "مارس ٢٠٢٧", "الرومانية أو الإنجليزية بحسب التخصص التجريبي", "محتوى الدليل غير متاح حالياً"]) assert.equal(html.includes(text), false);
   assert.ok(html.includes("مقدمة الدولة (غير متوفر حالياً)"));
   assert.ok(html.includes("صورة الدولة (غير متوفر حالياً)"));
   const { completeCountryFacts, countryStudyGuide } = loader()("lib/country-detail-content.ts");
   const mapped = completeCountryFacts([{ title: "لغة الدراسة", value: "لغة موثقة" }]);
   assert.equal(mapped[0].value, "لغة موثقة");
-  assert.equal(mapped.length, 4);
+  assert.equal(mapped.length, 1);
   assert.deepEqual(countryStudyGuide({ ...country, studyGuide: [] }), []);
 });
 
@@ -339,13 +330,17 @@ test("Country loading reuses the shared skeleton with four facts, three guide pa
   assert.ok(html.includes('aria-busy="true"'));
 });
 
-test("Inner-page hero tokens are opt-in and preserve the Homepage hero and disabled university intro", () => {
+test("Inner-page hero tokens are opt-in and preserve the Homepage hero and university directory intro", () => {
   const { innerPageHero } = loader()("lib/inner-page-hero.ts");
   assert.ok(innerPageHero.content.includes("md:min-h-[12.5rem]"));
   assert.ok(innerPageHero.content.includes("xl:min-h-[14.5rem]"));
   assert.equal(/(?:^|\s)(?:h|max-h)-/.test(innerPageHero.content), false, "Content can grow without clipping");
   const read = (relative) => fs.readFileSync(path.resolve(__dirname, "..", relative), "utf8");
   assert.equal(read("app/page.tsx").includes("innerPageHero"), false);
-  assert.ok(read("app/universities/page.tsx").includes("{/* <section"));
+  assert.ok(read("app/universities/page.tsx").includes("innerPageHero.title"));
+  const universityDetail = read("app/universities/[slug]/page.tsx");
+  assert.ok(universityDetail.includes("relative isolate overflow-hidden"));
+  assert.ok(universityDetail.includes("md:w-[60%]"));
+  assert.ok(universityDetail.includes('sizes="(min-width: 768px) 54vw, 100vw"'));
   for (const file of ["app/study-abroad/page.tsx", "app/articles/page.tsx", "app/scholarships/page.tsx", "app/services/page.tsx", "app/universities/[slug]/page.tsx", "app/articles/[slug]/page.tsx", "components/public/country-details.tsx", "components/public/service-details.tsx", "components/public/scholarship-details.tsx"]) assert.ok(read(file).includes("innerPageHero.title"), file);
 });
