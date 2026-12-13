@@ -14,7 +14,11 @@ export type LiveDetailSections = {
   gallery: DetailResult<GalleryItem[]>;
   faqs: DetailResult<PublicList<UniversityFaq>>;
 };
-export type LiveProgramFilters = { search?: string; studyLevel?: string; language?: string; faculty?: string };
+export type LiveProgramFilters = { search?: string; studyLevel?: string; language?: string; faculty?: string; academicMajorId?: string };
+export type UniversityProgramFacultyOption = { value: string; nameAr: string; nameEn: string | null };
+export type UniversityProgramMajorOption = { id: string; slug: string; nameAr: string; nameEn: string | null; category: string | null };
+export type UniversityProgramFilterOptions = { faculties: PublicList<UniversityProgramFacultyOption>; majors: PublicList<UniversityProgramMajorOption> };
+export type ProgramFilterOptionsQuery = { faculty?: string; search?: string };
 export const detailSlug = (value: unknown): value is string => typeof value === "string" && value.length >= 2 && value.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 export const detailText = (value: unknown) => typeof value === "string" ? value.trim() : "";
 export const detailUnavailable = (label: string) => `${label} (غير متوفر حالياً)`;
@@ -51,7 +55,7 @@ export function detailList<T>(value: unknown, map: (item: Record<string, unknown
 export function programQuery(filters: LiveProgramFilters, page: number) {
   if (!filters || typeof filters !== "object" || !Number.isSafeInteger(page) || page < 1) throw Error("Invalid program query");
   const query: Record<string, string | number> = { page, limit: 12 };
-  for (const key of ["search", "faculty"] as const) {
+  for (const key of ["search", "faculty", "academicMajorId"] as const) {
     const value = filters[key];
     if (value !== undefined && (typeof value !== "string" || value.trim().length > 200)) throw Error("Invalid program filter");
     if (value?.trim()) query[key] = value.trim();
@@ -60,6 +64,16 @@ export function programQuery(filters: LiveProgramFilters, page: number) {
     const value = filters[key];
     if (value && !Object.hasOwn(labels, value)) throw Error("Invalid program enum");
     if (value) query[key] = value;
+  }
+  return query;
+}
+export function programFilterOptionsQuery(filters: ProgramFilterOptionsQuery, page: number) {
+  if (!filters || typeof filters !== "object" || !Number.isSafeInteger(page) || page < 1) throw Error("Invalid program options query");
+  const query: Record<string, string | number> = { page, limit: 12 };
+  for (const key of ["search", "faculty"] as const) {
+    const value = filters[key];
+    if (value !== undefined && (typeof value !== "string" || value.trim().length > 200)) throw Error("Invalid program options filter");
+    if (value?.trim()) query[key] = value.trim();
   }
   return query;
 }
@@ -89,6 +103,44 @@ export function parseDetailPrograms(value: unknown) {
     // Keep all verified academic-year schedules; do not replace missing current tuition with an arbitrary historic fee.
     tuitionHistory: Array.isArray(row.tuitionFees) ? row.tuitionFees.map(tuition).filter((fee) => fee !== null) : [],
   }));
+}
+function optionList<T>(value: unknown, map: (item: Record<string, unknown>) => T, identity: (item: T) => string): PublicList<T> {
+  const list = value as PublicList<Record<string, unknown>>;
+  const pagination = list?.pagination;
+  if (!Array.isArray(list?.items) || !pagination || ![pagination.page, pagination.limit, pagination.total, pagination.totalPages].every(Number.isSafeInteger)
+    || pagination.page < 1 || pagination.limit < 1 || pagination.limit > 50 || pagination.total < 0 || pagination.totalPages !== Math.ceil(pagination.total / pagination.limit)
+    || list.items.length > Math.min(pagination.limit, pagination.total) || (pagination.page <= pagination.totalPages && !list.items.length)) throw Error("Invalid program filter options");
+  const seen = new Set<string>();
+  const items = list.items.map((row) => {
+    if (!row || typeof row !== "object") throw Error("Invalid program filter option");
+    const item = map(row);
+    const key = identity(item);
+    if (!key || seen.has(key)) throw Error("Duplicate program filter option");
+    seen.add(key);
+    return item;
+  });
+  return { items, pagination };
+}
+export function parseUniversityProgramFilterOptions(value: unknown): UniversityProgramFilterOptions {
+  const data = value as { faculties?: unknown; majors?: unknown };
+  return {
+    faculties: optionList(data?.faculties, (row) => {
+      const value = detailText(row.value);
+      const nameAr = detailText(row.nameAr);
+      const nameEn = detailText(row.nameEn) || null;
+      if (!value || (!nameAr && !nameEn)) throw Error("Invalid faculty option");
+      return { value, nameAr: nameAr || nameEn!, nameEn };
+    }, (item) => item.value),
+    majors: optionList(data?.majors, (row) => {
+      const id = detailText(row.id);
+      const slug = detailText(row.slug);
+      const nameAr = detailText(row.nameAr);
+      const nameEn = detailText(row.nameEn) || null;
+      const category = detailText(row.category) || null;
+      if (!id || !slug || (!nameAr && !nameEn)) throw Error("Invalid academic-major option");
+      return { id, slug, nameAr: nameAr || nameEn!, nameEn, category };
+    }, (item) => item.id),
+  };
 }
 export function parseDetailAdmissions(value: unknown): AdmissionItem[] {
   const data = value as Record<string, Record<string, unknown>[]>;

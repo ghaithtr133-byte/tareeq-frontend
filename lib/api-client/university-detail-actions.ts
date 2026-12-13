@@ -4,7 +4,7 @@ import { getScholarships } from "@/lib/api-client/public-content";
 import { RELATED_SCHOLARSHIP_BATCH } from "@/lib/university-details";
 import { serverApiClient } from "@/lib/api-client/server-client";
 import { isPublicDemoMode } from "@/lib/public-content-mode";
-import { detailSlug, detailList, detailText, programQuery, parseDetailPrograms, parseDetailAdmissions, parseDetailGallery, parseDetailFaqs, type LiveProgramFilters } from "@/lib/university-detail-live";
+import { detailSlug, detailList, detailText, programQuery, programFilterOptionsQuery, parseDetailPrograms, parseUniversityProgramFilterOptions, parseDetailAdmissions, parseDetailGallery, parseDetailFaqs, type LiveProgramFilters, type ProgramFilterOptionsQuery } from "@/lib/university-detail-live";
 import type { Scholarship } from "@/lib/api-client/public-content";
 
 /** Read-only bridge to the EXISTING public scholarship client; source mode stays server-owned. */
@@ -43,6 +43,11 @@ export async function loadUniversityPrograms(slug: string, filters: LiveProgramF
       if (parsed.pagination.page !== page || parsed.pagination.limit !== 12) throw Error("Invalid programs pagination");
       return parsed;
     }, programQuery(filters, page));
+  } catch { return { ok: false as const }; }
+}
+export async function loadUniversityProgramFilterOptions(slug: string, filters: ProgramFilterOptionsQuery = {}, page = 1) {
+  try {
+    return await detailRequest(slug, "programs/filter-options", parseUniversityProgramFilterOptions, programFilterOptionsQuery(filters, page));
   } catch { return { ok: false as const }; }
 }
 export async function loadUniversityAdmissions(slug: string) { return detailRequest(slug, "admission-requirements", parseDetailAdmissions); }

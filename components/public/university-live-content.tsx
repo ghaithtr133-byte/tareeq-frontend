@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { usePathname, useSearchParams } from "next/navigation";
 import { loadUniversityPrograms, loadUniversityAdmissions, loadUniversityGallery, loadUniversityFaqs } from "@/lib/api-client/university-detail-actions";
 import { UniversityPrograms } from "@/components/public/university-programs";
 import { UniversityDirectoryImage } from "@/components/public/university-directory-image";
@@ -11,36 +12,65 @@ import { SkeletonResults } from "@/components/public/content-skeletons";
 import { BalancedCardGrid } from "@/components/ui/balanced-card-grid";
 import type { ProgramFilters } from "@/lib/university-details";
 import { programQuery, detailUnavailable, type LiveDetailSections, type DetailResult } from "@/lib/university-detail-live";
+import { directoryLanguages, directoryStudyLevels } from "@/lib/university-directory-data";
 
 async function unwrap<T>(request: Promise<DetailResult<T>>) { const result = await request; if (!result.ok) throw Error("Content unavailable"); return result.data; }
 const control = "min-h-11 rounded-lg border border-accent px-5 text-sm font-bold text-primary hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60";
+const programKeys = { search: "programSearch", level: "programLevel", language: "programLanguage", faculty: "programFaculty", academicMajorId: "programMajor", page: "programPage" } as const;
 
+function programFiltersFromUrl(search: URLSearchParams): ProgramFilters {
+  const text = (key: string) => {
+    const value = search.get(key)?.trim() ?? "";
+    return value.length <= 200 ? value : "";
+  };
+  const level = text(programKeys.level);
+  const language = text(programKeys.language);
+  return { search: text(programKeys.search), faculty: text(programKeys.faculty), academicMajorId: text(programKeys.academicMajorId), level: Object.hasOwn(directoryStudyLevels, level) ? level : "", language: Object.hasOwn(directoryLanguages, language) ? language : "" };
+}
+function programPageFromUrl(search: URLSearchParams) {
+  const page = Number(search.get(programKeys.page));
+  return Number.isSafeInteger(page) && page > 0 ? page : 1;
+}
 export function LiveUniversityPrograms({ slug, name, initial }: { slug: string; name: string; initial: LiveDetailSections["programs"] }) {
-  const [filters, setFilters] = useState<ProgramFilters>({ search: "", level: "", language: "", faculty: "" });
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const filters = useMemo(() => programFiltersFromUrl(searchParams), [searchParams]);
   const [applied, setApplied] = useState(filters);
-  const [page, setPage] = useState(1);
+  const page = useMemo(() => programPageFromUrl(searchParams), [searchParams]);
+  function writeUrl(nextFilters: ProgramFilters, nextPage: number) {
+    const next = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of [[programKeys.search, nextFilters.search], [programKeys.level, nextFilters.level], [programKeys.language, nextFilters.language], [programKeys.faculty, nextFilters.faculty], [programKeys.academicMajorId, nextFilters.academicMajorId]] as const) {
+      if (value) next.set(key, value); else next.delete(key);
+    }
+    if (nextPage > 1) next.set(programKeys.page, String(nextPage)); else next.delete(programKeys.page);
+    const query = next.toString();
+    if (query !== searchParams.toString()) window.history.pushState(null, "", query ? `${pathname}?${query}` : pathname);
+  }
+  function updateFilters(next: ProgramFilters) {
+    writeUrl(next, 1);
+  }
+  function updatePage(nextPage: number) {
+    writeUrl(filters, nextPage);
+  }
   useEffect(() => {
-    const timer = setTimeout(() => { setApplied(filters); setPage(1); }, 300);
+    const timer = setTimeout(() => { setApplied(filters); }, 300);
     return () => clearTimeout(timer);
   }, [filters]);
   const waiting = filters !== applied;
-  const params = programQuery({ search: applied.search, studyLevel: applied.level, language: applied.language, faculty: applied.faculty }, page);
+  const params = programQuery({ search: applied.search, studyLevel: applied.level, language: applied.language, faculty: applied.faculty, academicMajorId: applied.academicMajorId }, page);
   const original = page === 1 && !Object.values(applied).some(Boolean);
   const query = useQuery({
     queryKey: ["university-detail-programs", slug, params], gcTime: 0, staleTime: 60_000,
-    queryFn: () => unwrap(loadUniversityPrograms(slug, { search: applied.search, studyLevel: applied.level, language: applied.language, faculty: applied.faculty }, page)),
+    queryFn: () => unwrap(loadUniversityPrograms(slug, { search: applied.search, studyLevel: applied.level, language: applied.language, faculty: applied.faculty, academicMajorId: applied.academicMajorId }, page)),
     initialData: original && initial.ok ? initial.data : undefined,
     enabled: !waiting && (!original || initial.ok),
   });
   const data = waiting ? undefined : query.data;
-  // There is no public facets endpoint for a university's programs. A Select is
-  // accurate only when the initial response contains the complete catalogue.
-  const catalogue = initial.ok && initial.data.pagination.total <= initial.data.items.length ? initial.data.items : undefined;
   return <>
-    <UniversityPrograms programs={data?.items ?? []} university={name} demo={false} server={{ filters, onFilters: setFilters, total: data?.pagination.total ?? 0, pending: waiting || query.isFetching || (!query.data && query.isPending), failed: !waiting && (query.isError || (original && !initial.ok && !query.data)), catalogue }} />
+    <UniversityPrograms programs={data?.items ?? []} university={name} demo={false} server={{ slug, filters, onFilters: updateFilters, total: data?.pagination.total ?? 0, pending: waiting || query.isFetching || (!query.data && query.isPending), failed: !waiting && (query.isError || (original && !initial.ok && !query.data)) }} />
     {waiting ? <p role="status" className="mt-3 text-sm text-muted-foreground">جارٍ تحديث البحث…</p> : query.isFetching && !query.data ? <SkeletonResults kind="university" count={2} label="جارٍ تحميل التخصصات…" /> : null}
     {!waiting && (query.isError || (original && !initial.ok && !query.data && !query.isFetching)) ? <ErrorState className="mt-4" title="تعذّر تحميل التخصصات" description="يرجى المحاولة مجدداً؛ تعذّر الطلب لا يعني عدم وجود تخصصات." onRetry={() => { void query.refetch(); }} retrying={query.isFetching} /> : null}
-    {data && data.pagination.totalPages > 1 ? <nav aria-label="صفحات تخصصات الجامعة" className="mt-5 flex flex-wrap items-center justify-center gap-3"><button type="button" className={control} disabled={page === 1 || query.isFetching} onClick={() => setPage(page - 1)}>السابق</button><span role="status">{page} / {data.pagination.totalPages}</span><button type="button" className={control} disabled={page >= data.pagination.totalPages || query.isFetching} onClick={() => setPage(page + 1)}>التالي</button></nav> : null}
+    {data && data.pagination.totalPages > 1 ? <nav aria-label="صفحات تخصصات الجامعة" className="mt-5 flex flex-wrap items-center justify-center gap-3"><button type="button" className={control} disabled={page === 1 || query.isFetching} onClick={() => updatePage(page - 1)}>السابق</button><span role="status">{page} / {data.pagination.totalPages}</span><button type="button" className={control} disabled={page >= data.pagination.totalPages || query.isFetching} onClick={() => updatePage(page + 1)}>التالي</button></nav> : null}
   </>;
 }
 

@@ -34,7 +34,7 @@ const load = loader();
 const model = load("lib/university-details.ts");
 const demo = load("lib/mocks/public-demo-content.ts");
 const { demoUniversityDetails } = load("lib/mocks/university-detail-fixtures.ts");
-const empty = { search: "", level: "", language: "", faculty: "" };
+const empty = { search: "", level: "", language: "", faculty: "", academicMajorId: "" };
 
 test("exactly four ordered tabs; direct and invalid URL values resolve safely", () => {
   assert.deepEqual(model.universityTabs.map((tab) => tab.id), ["overview", "programs", "admissions", "gallery"]);
@@ -58,6 +58,7 @@ test("complete Demo programs support combined search, level, language, and facul
   assert.equal(model.filterUniversityPrograms(programs, { ...empty, search: "  إدارة  ", level: "ماجستير", language: "الرومانية", faculty: "الإدارة" }).length, 1);
   assert.equal(model.filterUniversityPrograms(programs, { ...empty, search: "missing" }).length, 0);
   assert.equal(model.filterUniversityPrograms(programs, { ...empty, language: "التركية" }).length, 0);
+  assert.deepEqual(model.programFiltersForFaculty({ ...empty, academicMajorId: "major-1" }, "العلوم"), { ...empty, faculty: "العلوم" });
 });
 test("tuition preserves currency, unknown period, academic year, zero, and missing values honestly", () => {
   assert.equal(model.programTuition(null), "غير معلنة");
@@ -91,7 +92,7 @@ test("read-only scholarship bridge uses existing scoped endpoint client, limit 3
 const ui = {
   "next/link": ({ href, children, ...props }) => React.createElement("a", { href, ...props }, children),
   "next/image": ({ src, alt, className }) => React.createElement("img", { src, alt, className }),
-  "next/navigation": { useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh() {} }), notFound: () => { throw Error("NOT_FOUND"); } },
+  "next/navigation": { usePathname: () => "/universities/one-university", useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh() {} }), notFound: () => { throw Error("NOT_FOUND"); } },
   "@tanstack/react-query": { useInfiniteQuery: (options) => ({ data: options.initialData, isPending: false, isError: false, hasNextPage: false }), useQuery: (options) => ({ data: options.initialData, isPending: false, isError: false }) },
 };
 test("shared page structure has one scholarship section and FAQ outside all panels; Live does not substitute Demo data", async () => {
@@ -177,6 +178,7 @@ test("related scholarship component preserves successful empty section, isolates
 
 const livePage = (items = [], limit = 12, page = 1, total = items.length) => ({ items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
 const programRecord = { id: "p1", nameAr: "برنامج منشور", nameEn: "Published specialization", academicMajor: { id: "major-1", slug: "science", nameAr: "العلوم", nameEn: "Science", category: null }, facultyNameAr: "كلية العلوم", studyLevel: "BACHELORS", languages: ["ENGLISH", "ARABIC"], durationValue: 4, durationUnit: "YEARS", officialSourceUrl: "https://example.edu/programs/p1", verifiedAt: "2026-10-01T00:00:00.000Z", tuition: { amount: "0.00", currency: "EUR", billingPeriod: "YEAR", academicYear: "2026/2027" }, tuitionFees: [{ amount: "2500.00", currency: "EUR", billingPeriod: "SEMESTER", academicYear: "2025/2026" }] };
+const filterOptionsPage = (page = 1) => ({ faculties: { items: [{ value: "كلية العلوم", nameAr: "كلية العلوم", nameEn: "Faculty of Science" }], pagination: { page, limit: 12, total: 13, totalPages: 2 } }, majors: { items: [{ id: "major-1", slug: "science", nameAr: "العلوم", nameEn: "Science", category: "Natural Sciences" }], pagination: { page, limit: 12, total: 13, totalPages: 2 } } });
 
 test("Live detail validates exact identity, published projection, optional media, safe links and real country lookup", async () => {
   const base = await demo.getDemoUniversity("university-bucharest");
@@ -261,29 +263,55 @@ test("Live collection bridges use only documented parent paths and server-side f
   const local = loader({ "@/lib/public-content-mode": { isPublicDemoMode: () => demoMode }, "@/lib/api-client/server-client": { serverApiClient: { get: async (url, config) => {
     calls.push({ url, config });
     let data;
-    if (url.endsWith("/programs")) data = livePage([programRecord], 12, config.params.page, 25);
+    if (url.endsWith("/programs/filter-options")) data = filterOptionsPage(config.params.page);
+    else if (url.endsWith("/programs")) data = livePage([programRecord], 12, config.params.page, 25);
     else if (url.endsWith("/faqs")) data = livePage([], 5);
     else if (url.endsWith("/gallery")) throw Error("gallery offline");
     else data = { university: [], studyLevels: [], programs: [] };
     return { data: { success: true, data } };
   } } } });
   const api = local("lib/api-client/university-detail-actions.ts");
-  const programs = await api.loadUniversityPrograms("one-university", { search: "  الطب  ", studyLevel: "BACHELORS", language: "ENGLISH", faculty: "الطب", universityId: "ignored" }, 2);
+  const programs = await api.loadUniversityPrograms("one-university", { search: "  الطب  ", studyLevel: "BACHELORS", language: "ENGLISH", faculty: "الطب", academicMajorId: "major-1", universityId: "ignored" }, 2);
   assert.equal(programs.ok, true);
-  assert.deepEqual(calls[0], { url: "/universities/one-university/programs", config: { params: { page: 2, limit: 12, search: "الطب", faculty: "الطب", studyLevel: "BACHELORS", language: "ENGLISH" }, timeout: 12000 } });
+  assert.deepEqual(calls[0], { url: "/universities/one-university/programs", config: { params: { page: 2, limit: 12, search: "الطب", faculty: "الطب", academicMajorId: "major-1", studyLevel: "BACHELORS", language: "ENGLISH" }, timeout: 12000 } });
+  const options = await api.loadUniversityProgramFilterOptions("one-university", { search: "العلوم", faculty: "كلية العلوم" }, 2);
+  assert.equal(options.ok, true);
+  assert.deepEqual(options.data, filterOptionsPage(2));
+  assert.deepEqual(calls[1], { url: "/universities/one-university/programs/filter-options", config: { params: { page: 2, limit: 12, search: "العلوم", faculty: "كلية العلوم" }, timeout: 12000 } });
   assert.equal((await api.loadUniversityGallery("one-university")).ok, false);
   assert.equal((await api.loadUniversityAdmissions("one-university")).ok, true);
   assert.equal((await api.loadUniversityFaqs("one-university")).ok, true);
-  assert.equal(calls[3].url, "/universities/one-university/faqs");
-  assert.deepEqual(calls[3].config.params, { page: 1, limit: 5 });
+  assert.equal(calls[4].url, "/universities/one-university/faqs");
+  assert.deepEqual(calls[4].config.params, { page: 1, limit: 5 });
   const count = calls.length;
   assert.equal((await api.loadUniversityPrograms("one-university", { language: "invented" })).ok, false);
+  assert.equal((await api.loadUniversityProgramFilterOptions("one-university", { faculty: "x" }, 0)).ok, false);
   assert.equal((await api.loadUniversityPrograms("../wrong")).ok, false);
   assert.equal((await api.loadUniversityFaqs("one-university", 0)).ok, false);
   demoMode = true;
   assert.equal((await api.loadUniversityPrograms("one-university")).ok, false);
   assert.equal((await api.loadUniversityAdmissions("one-university")).ok, false);
   assert.equal(calls.length, count);
+});
+
+test("university-scoped option comboboxes keep faculty and major queries independent and paginate safely", () => {
+  const captures = [];
+  const local = loader({ ...ui, "@tanstack/react-query": {
+    useQuery: (options) => ({ data: options.initialData, isPending: false, isError: false }),
+    useInfiniteQuery: (options) => { captures.push(options); return { data: { pages: [filterOptionsPage(1)] }, isFetching: false, isError: false, isSuccess: true, hasNextPage: true, fetchNextPage() {}, refetch() {} }; },
+  } });
+  const { LiveProgramOptionCombobox } = local("components/public/university-program-filter-combobox.tsx");
+  const faculty = renderToStaticMarkup(React.createElement(LiveProgramOptionCombobox, { slug: "one-university", kind: "faculty", value: "", onChange() {} }));
+  const major = renderToStaticMarkup(React.createElement(LiveProgramOptionCombobox, { slug: "one-university", kind: "major", faculty: "كلية العلوم", value: "", onChange() {} }));
+  assert.ok(faculty.includes('aria-haspopup="listbox"'));
+  assert.ok(faculty.includes("جميع الكليات"));
+  assert.ok(major.includes("جميع التخصصات"));
+  assert.deepEqual(captures[0].queryKey, ["university-program-filter-options", "one-university", "faculty", "", ""]);
+  assert.deepEqual(captures[1].queryKey, ["university-program-filter-options", "one-university", "major", "كلية العلوم", ""]);
+  assert.equal(captures[0].getNextPageParam(filterOptionsPage(1)), 2);
+  assert.equal(captures[1].getNextPageParam(filterOptionsPage(2)), undefined);
+  const live = load("lib/university-detail-live.ts");
+  assert.throws(() => live.parseUniversityProgramFilterOptions({ faculties: filterOptionsPage(1).faculties, majors: { ...filterOptionsPage(1).majors, items: [{ id: "", slug: "science", nameAr: "العلوم" }] } }));
 });
 
 test("Live university page isolates failed requests and keeps every approved tab and FAQ mounted", async () => {
@@ -332,14 +360,14 @@ test("Live collections retry independently and server program results are not lo
   assert.deepEqual(options.queryKey, ["university-detail-faqs", "one-university"]);
   assert.equal(options.getNextPageParam(livePage([], 5, 1, 11)), 2);
   const mapped = load("lib/university-detail-live.ts").parseDetailPrograms(livePage([programRecord])).items;
-  const view = renderToStaticMarkup(React.createElement(local("components/public/university-programs.tsx").UniversityPrograms, { programs: mapped, university: "الجامعة", demo: false, server: { filters: { search: "Backend localized match", level: "", language: "", faculty: "" }, onFilters() {}, total: 25 } }));
+  const view = renderToStaticMarkup(React.createElement(local("components/public/university-programs.tsx").UniversityPrograms, { programs: mapped, university: "الجامعة", demo: false, server: { slug: "one-university", filters: { search: "Backend localized match", level: "", language: "", faculty: "", academicMajorId: "" }, onFilters() {}, total: 25 } }));
   assert.ok(view.includes("برنامج منشور"));
   assert.ok(view.includes("25 تخصص في النتائج"));
-  assert.equal(view.includes("جميع الكليات"), false, "A partial response must not masquerade as the university's complete faculty catalogue");
-  const complete = renderToStaticMarkup(React.createElement(local("components/public/university-programs.tsx").UniversityPrograms, { programs: mapped, university: "الجامعة", demo: false, server: { filters: empty, onFilters() {}, total: 1, catalogue: mapped } }));
-  assert.ok(complete.includes("جميع الكليات"));
-  assert.ok(complete.includes('role="combobox"'));
-  assert.ok(complete.includes('list="university-major-options"'));
+  assert.ok(view.includes("جميع الكليات"), "The backend filter-options endpoint supplies independent university-scoped choices");
+  assert.equal((view.match(/aria-haspopup="listbox"/g) ?? []).length, 2);
+  assert.ok(view.includes("جميع التخصصات"));
+  const filters = fs.readFileSync(path.resolve(__dirname, "../components/public/university-programs.tsx"), "utf8");
+  assert.equal(filters.includes("بحث عام في التخصصات"), false);
   assert.equal(model.normalizeProgramText("إدارة ــ الأعمال"), model.normalizeProgramText("اداره الاعمال"));
 });
 

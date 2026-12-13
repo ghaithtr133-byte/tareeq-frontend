@@ -30,7 +30,11 @@ export type UniversityDetailContent = {
 export function emptyUniversityContent(): UniversityDetailContent {
   return { programs: [], admissions: [], gallery: [], faqs: [], logo: null };
 }
-export type ProgramFilters = { search: string; level: string; language: string; faculty: string };
+export type ProgramFilters = { search: string; level: string; language: string; faculty: string; academicMajorId: string };
+/** Faculty changes invalidate an AcademicMajor option scoped to the prior faculty. */
+export function programFiltersForFaculty(filters: ProgramFilters, faculty: string): ProgramFilters {
+  return { ...filters, faculty, academicMajorId: "" };
+}
 /** Normalizes spelling variants only; it does not create synonyms or infer majors. */
 export function normalizeProgramText(value: string) {
   return value
