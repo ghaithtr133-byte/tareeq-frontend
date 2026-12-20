@@ -250,7 +250,18 @@ test("open Demo keeps the sidebar and contextual assistance triggers without a d
   assert.ok(html.includes('id="scholarship-context-cta"'));
   assert.equal(html.includes('id="scholarship-closing-cta"'), false);
   assert.ok(html.includes('data-consultation-cta="contextual"'));
+  for (const text of ["هل لديك استفسار حول شروط التقديم؟", "يساعدك فريق أكاديمية طريق في فهم متطلبات المنحة والإجابة عن استفساراتك.", ">اطلب المساعدة<"]) assert.ok(html.includes(text), text);
+  assert.equal(html.includes("مو متأكد إذا كنت تستوفي شروط المنحة؟"), false);
   assert.equal(html.includes("تحتاج إلى استفسار سريع؟"), false, "General WhatsApp support remains global rather than competing with assistance");
+});
+
+test("the assistance dialog is a single native modal and is display-flex only while open", () => {
+  const source = fs.readFileSync(path.resolve(__dirname, "../components/public/scholarship-assistance.tsx"), "utf8");
+  assert.ok(source.includes('backdrop:bg-[#061D36]/65 open:flex'));
+  assert.equal(source.includes('className="m-auto flex max-h-[calc(100dvh-2rem)]'), false);
+  assert.equal((source.match(/<dialog\b/g) ?? []).length, 1);
+  assert.ok(source.includes('document.body.style.overflow = "hidden"'));
+  assert.ok(source.includes('return () => { document.body.style.overflow = previous; };'));
 });
 
 test("Live ignores Demo extras/media, preserves paragraphs, and renders only verified data", () => {
@@ -261,7 +272,7 @@ test("Live ignores Demo extras/media, preserves paragraphs, and renders only ver
   for (const text of ["مزايا المنحة", "خطوات التقديم", "تغطية الرسوم الدراسية (غير متوفر حالياً)", "الوثائق المطلوبة (غير متوفر حالياً)", "خطوة التقديم الأولى (غير متوفر حالياً)"]) assert.equal(html.includes(text), false, text);
 });
 
-test("scholarship information appears only in the preserved summary, not above the main image", () => {
+test("scholarship information remains only in the preserved summary after moving media into the hero", () => {
   const html = render(scholarship, false);
   const summary = html.match(/<aside aria-labelledby="scholarship-summary-title"[\s\S]*?<\/aside>/)?.[0];
   assert.ok(summary);
@@ -269,7 +280,8 @@ test("scholarship information appears only in the preserved summary, not above t
   for (const label of ["الدولة", "المرحلة الدراسية", "نوع التمويل", "الموعد النهائي", "حالة التقديم"]) assert.ok(summary.includes(label), label);
   assert.equal((html.match(/<dl\b/g) ?? []).length, 1);
   assert.equal((summary.match(/<dl\b/g) ?? []).length, 1);
-  assert.equal(html.slice(0, html.indexOf("data-scholarship-media")).includes("<dl"), false);
+  assert.ok(html.includes("data-scholarship-hero-media"));
+  assert.equal(html.includes("data-scholarship-media"), false);
   assert.ok(summary.includes('id="scholarship-primary-assistance"'));
 });
 
@@ -357,12 +369,22 @@ test("Detail source guard rejects Admin, unsafe and credential URLs; closed reco
   const html = render(testRecord, false);
   assert.ok(html.includes('id="scholarship-title"'));
   assert.ok(html.includes("test"));
-  assert.ok(html.includes("المصدر الرسمي للمنحة (غير متوفر حالياً)"));
-  assert.ok(html.includes('role="link" aria-disabled="true"'));
+  assert.equal(html.includes("المصدر الرسمي للمنحة"), false);
+  assert.equal(html.includes('role="link" aria-disabled="true"'), false);
   assert.equal(html.includes("admin.tareeq-academy.com"), false);
   const source = render({ ...testRecord, officialSourceUrl: "https://nawa.gov.pl/en/nawa/news/call-for-applications-banach-nawa-2026" }, false);
   assert.ok(source.includes("المصدر الرسمي للمنحة"));
   assert.equal(source.includes(">التقديم الرسمي<"), false);
+});
+
+test("scholarship cover appears once in the hero and retains the graduated fallback when unavailable", () => {
+  const src = "https://res.cloudinary.com/vdttymp3/image/upload/v1/scholarship.jpg";
+  const withImage = render({ ...scholarship, imageUrl: src, imageAltAr: "صورة منحة منشورة" }, false);
+  assert.ok(withImage.includes("data-scholarship-hero-media"));
+  assert.ok(withImage.includes(src));
+  assert.equal(withImage.includes("data-scholarship-media"), false);
+  const withoutImage = render({ ...scholarship, imageUrl: null }, false);
+  assert.ok(withoutImage.includes("صورة المنحة (غير متوفر حالياً)"));
 });
 
 test("Live detail media and partial content preserve only Admin summary and requirements without borrowing Demo content", () => {

@@ -119,7 +119,7 @@ export function ScholarshipAssistance({ scholarship, demo, children }: { scholar
   return <AssistanceContext.Provider value={show}>
     {children}
     {allowed && sticky && !open ? <div className="pointer-events-none fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-24 right-4 z-30 lg:hidden"><ScholarshipAssistanceButton sticky className="pointer-events-auto w-full shadow-lg">اطلب مساعدة بالتقديم</ScholarshipAssistanceButton></div> : null}
-    {allowed ? <dialog ref={dialog} id="scholarship-assistance-dialog" aria-labelledby="assistance-title" aria-describedby={mutation.isSuccess ? undefined : "assistance-description"} dir="rtl" className="m-auto flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-white text-foreground shadow-2xl backdrop:bg-[#061D36]/65" onClick={(event) => { if (event.target === event.currentTarget) close(); }} onCancel={(event) => { if (locked.current) event.preventDefault(); }} onClose={() => {
+    {allowed ? <dialog ref={dialog} id="scholarship-assistance-dialog" aria-labelledby="assistance-title" aria-describedby={mutation.isSuccess ? undefined : "assistance-description"} dir="rtl" className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-white text-foreground shadow-2xl backdrop:bg-[#061D36]/65 open:flex" onClick={(event) => { if (event.target === event.currentTarget) close(); }} onCancel={(event) => { if (locked.current) event.preventDefault(); }} onClose={() => {
       setOpen(false);
       resetModal();
       // The conditional sticky trigger is remounted after closing the dialog.
