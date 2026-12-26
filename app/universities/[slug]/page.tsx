@@ -58,7 +58,7 @@ export default async function UniversityDetailPage({ params }: Props) {
     <section aria-labelledby="university-title" className="relative isolate overflow-hidden border-b bg-gradient-to-l from-[#F5F8FC] to-[#EDF3F8]">
       <div className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-full overflow-hidden bg-[#EAF0F6] opacity-20 md:w-[54%] md:opacity-100">
         {demo || !university.imageUrl ? <div className="relative h-full w-full"><Image src="/images/universities/university-guide-illustration.png" alt="رسم أكاديمي توضيحي، وليس صورة للحرم الجامعي" fill preload sizes="(min-width: 768px) 54vw, 100vw" className="object-contain" /></div> : <UniversityDirectoryImage src={university.imageUrl} alt={university.imageAltAr || university.nameAr} unavailableLabel={detailUnavailable("صورة الجامعة")} className="h-full w-full" sizes="(min-width: 768px) 54vw, 100vw" preload />}
-        <span className="absolute inset-0 bg-gradient-to-r from-[#F5F8FC] via-[#F5F8FC]/80 to-transparent" />
+        <span className="absolute inset-0 bg-gradient-to-l from-[#F5F8FC] via-[#F5F8FC]/70 to-[#F5F8FC]/30 md:via-[#F5F8FC]/20 md:to-transparent" />
       </div>
       <Container className={innerPageHero.content}>
         <nav aria-label="مسار التنقل" className={innerPageHero.breadcrumb}><ol className="flex flex-wrap items-center gap-x-2 gap-y-1"><li><Link href="/" className="rounded hover:text-primary focus-visible:outline-2 focus-visible:outline-accent">الرئيسية</Link></li><li aria-hidden="true">/</li><li><Link href="/universities" className="rounded hover:text-primary focus-visible:outline-2 focus-visible:outline-accent">الجامعات</Link></li><li aria-hidden="true">/</li><li aria-current="page">{university.nameAr}</li></ol></nav>

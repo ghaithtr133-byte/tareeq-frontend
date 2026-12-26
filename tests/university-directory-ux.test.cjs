@@ -8,6 +8,18 @@ const ts = require("typescript");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 
+test("university heroes use the new directory image and fade toward the text without replacing detail media", () => {
+  const directory = fs.readFileSync(path.resolve(__dirname, "../app/universities/page.tsx"), "utf8");
+  const detail = fs.readFileSync(path.resolve(__dirname, "../app/universities/[slug]/page.tsx"), "utf8");
+  assert.ok(fs.existsSync(path.resolve(__dirname, "../public/images/universities/universities-hero.png")));
+  assert.ok(directory.includes('/images/universities/universities-hero.png'));
+  assert.equal(directory.includes('/images/universities/university-guide-illustration.png'), false);
+  assert.ok(directory.includes('bg-gradient-to-l from-[#F4F8FB]'));
+  assert.ok(detail.includes('bg-gradient-to-l from-[#F5F8FC]'));
+  assert.ok(detail.includes('src={university.imageUrl}'));
+  assert.ok(detail.includes('/images/universities/university-guide-illustration.png'));
+});
+
 function load(relative, overrides = {}) {
   const filename = path.resolve(__dirname, "..", relative);
   const instance = new Module(filename, module);

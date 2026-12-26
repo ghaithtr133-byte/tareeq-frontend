@@ -107,8 +107,10 @@ test("Published ISO country codes select local SVG flags without relying on emoj
   }
   const missing = await liveRender(liveCollection([{ ...liveCountry(1), countryCode: null }]));
   const invalid = await liveRender(liveCollection([{ ...liveCountry(1), countryCode: "LBN" }]));
+  const unassigned = await liveRender(liveCollection([{ ...liveCountry(1), countryCode: "ZZ" }]));
   assert.equal(missing.includes('aria-label="علم وجهة حقيقية 1"'), false);
   assert.equal(invalid.includes('aria-label="علم وجهة حقيقية 1"'), false);
+  assert.equal(unassigned.includes('aria-label="علم وجهة حقيقية 1"'), false);
   assert.equal(missing.includes("علم الدولة (غير متوفر حالياً)"), false);
 });
 

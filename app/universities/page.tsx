@@ -1,4 +1,5 @@
 import Image from "next/image";
+import universitiesHero from "@/public/images/universities/universities-hero.png";
 import Link from "next/link";
 import { BalancedCardGrid } from "@/components/ui/balanced-card-grid";
 import { ArrowLeft } from "lucide-react";
@@ -150,7 +151,7 @@ export default async function UniversitiesPage({
         className="relative isolate overflow-hidden border-b border-[#E7ECF2] bg-gradient-to-l from-[#FAFBFC] via-[#F4F8FB] to-[#EDF4F9]"
       >
         <div className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-1/2 opacity-25 md:w-[42%] md:opacity-100" aria-hidden="true">
-          <Image src="/images/universities/university-guide-illustration.png" alt="" fill loading="eager" sizes="(min-width: 768px) 42vw, 50vw" className="object-contain object-left-center" />
+          <Image src={universitiesHero} alt="" fill loading="eager" sizes="(min-width: 768px) 42vw, 50vw" className="object-cover object-left-center" />
           <div className="absolute inset-0 bg-gradient-to-l from-[#F4F8FB] via-[#F4F8FB]/15 to-transparent" />
         </div>
         <Container className={`${pageContainerClass} ${innerPageHero.content}`}>
