@@ -5,6 +5,7 @@ import { BalancedCardGrid } from "@/components/ui/balanced-card-grid";
 import { redirect } from "next/navigation";
 import { getArticles, getCountries } from "@/lib/api-client/public-content";
 import { Container } from "@/components/layout/container";
+import { ArticleDirectoryFreshness } from "@/components/public/article-directory-freshness";
 import { ArticleDirectoryCard } from "@/components/public/article-directory-card";
 import { ArticleDirectoryFilters } from "@/components/public/article-directory-filters";
 import { ArticleDirectoryPagination } from "@/components/public/article-directory-pagination";
@@ -62,6 +63,7 @@ export default async function ArticlesPage({
   const filtered = Object.values(values).some(Boolean);
   return (
     <main className="bg-[#F6F8FB] pb-6 text-primary sm:pb-10 lg:pb-12">
+      {!demo && <ArticleDirectoryFreshness renderedAt={Date.now()} />}
       <section
         aria-labelledby="articles-title"
         className="relative isolate overflow-hidden border-b border-[#E3EAF1] bg-[#F7FAFD]"

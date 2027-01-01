@@ -120,8 +120,8 @@ test("shared page structure has one scholarship section and FAQ outside all pane
     assert.equal((html.match(/data-university-faq/g) ?? []).length, demoMode ? 1 : 0);
     if (demoMode) { assert.ok(html.indexOf("data-university-faq") > html.indexOf("data-university-scholarships")); assert.ok(html.includes("/images/faq/faq-teacher.png")); }
     else { assert.equal(html.includes("تخصصات ورسوم خيالية"), false); assert.ok(html.includes("لا تتوفر حاليًا بيانات منشورة عن التخصصات")); }
-    const { createWhatsappUrl } = local("lib/whatsapp.ts");
-    assert.ok(html.includes(createWhatsappUrl(`مرحبًا، أود الاستفسار عن الدراسة في ${university.nameAr}.`)));
+    assert.ok(html.includes('aria-haspopup="dialog"'));
+    assert.ok(html.includes("استفسر عن الجامعة"));
   }
 });
 test("Homepage and university FAQ import the same accessible disclosure, preserving independent open questions and reduced motion", () => {

@@ -8,10 +8,9 @@ import { DetailFaqLayout } from "@/components/public/detail-faq-layout";
 import { ServiceAboutLink } from "@/components/public/service-about-link";
 import { ServiceDetailIcon, ServiceDetailMedia } from "@/components/public/service-detail-media";
 import { serviceDetailHref, serviceDetailMedia, serviceKind, type ServiceDetailExtras } from "@/lib/service-details";
-import { createWhatsappUrl } from "@/lib/whatsapp";
+import { InquiryProvider, InquiryButton } from "@/components/public/contextual-inquiry";
 import { innerPageHero } from "@/lib/inner-page-hero";
 import { ConsultationCta, consultationActionClass } from "@/components/public/consultation-cta";
-import { cn } from "@/lib/utils";
 import { realServiceMedia, type ServiceFaqResult } from "@/lib/service-detail-live";
 import { serviceOverviewFromLive } from "@/lib/services-directory-live";
 import { ServiceLiveFaq } from "@/components/public/service-live-faq";
@@ -28,24 +27,20 @@ function SectionHeading({ id, title, icon: Icon }: { id: string; title: string; 
   return <h2 id={id} className="flex items-start gap-2 text-xl font-bold leading-8 text-[#082B50]"><Icon className="mt-1 size-6 shrink-0 text-[#B48B42]" strokeWidth={1.6} aria-hidden="true" /><span>{title}</span></h2>;
 }
 
-function WhatsappLink({ href, children, className = "" }: { href: string; children: React.ReactNode; className?: string }) {
-  return <a href={href} target="_blank" rel="noopener noreferrer" className={cn(whatsappClass, className)}><MessageCircle className="size-5 shrink-0" aria-hidden="true" />{children}<span className="sr-only">(يفتح في نافذة جديدة)</span></a>;
-}
-
 export function ServiceDetails({ service, extras, related, relatedFailed, demo, liveFaq }: {
   service: Service; extras: ServiceDetailExtras; related: Service[]; relatedFailed: boolean; demo: boolean; liveFaq?: ServiceFaqResult;
 }) {
   const kind = demo ? serviceKind(service) : serviceOverviewFromLive(service).icon;
-  const whatsapp = createWhatsappUrl(`مرحبًا، أود الاستفسار عن خدمة ${service.titleAr}.`);
+  const topic = { kind: "service", title: service.titleAr } as const;
   const showFaq = demo ? extras.faqs.length > 0 : liveFaq?.ok !== true || liveFaq.data.pagination.total > 0;
-  return <main className="bg-[#F5F8FC] pb-6 text-primary sm:pb-10 lg:pb-12">
+  return <InquiryProvider key={service.id} demo={demo}><main className="bg-[#F5F8FC] pb-6 text-primary sm:pb-10 lg:pb-12">
     <Container>
       <nav aria-label="مسار التنقل" className={`${innerPageHero.breadcrumb} py-3`}><ol className="flex flex-wrap items-center gap-x-2 gap-y-1"><li><Link href="/" className="rounded hover:text-primary focus-visible:outline-2 focus-visible:outline-accent">الرئيسية</Link></li><li aria-hidden="true">/</li><li><Link href="/services" className="rounded hover:text-primary focus-visible:outline-2 focus-visible:outline-accent">خدماتنا</Link></li><li aria-hidden="true">/</li><li aria-current="page">{service.titleAr}</li></ol></nav>
       <section data-service-detail-hero aria-labelledby="service-title" className={`${innerPageHero.minimum} grid overflow-hidden rounded-2xl border bg-[#FAFCFE] shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]`}>
         <div className={innerPageHero.panel}>
           <div className="flex items-start gap-3"><span className="grid size-14 shrink-0 place-items-center rounded-2xl border bg-white text-[#082B50] shadow-sm sm:size-16"><ServiceDetailIcon kind={kind} className="size-8 sm:size-10" /></span><div className="min-w-0"><p className="mb-1 inline-block rounded-full bg-[#F9E9C8] px-3 py-1 text-xs font-bold text-[#75541F]">خدماتنا</p><h1 id="service-title" className={innerPageHero.title}>{service.titleAr}</h1></div></div>
           {service.summaryAr ? <p className="mt-3 max-w-xl text-sm leading-7 text-[#455C75] sm:text-base sm:leading-8">{service.summaryAr}</p> : null}
-          <div className="mt-4 flex flex-wrap items-center gap-3"><WhatsappLink href={whatsapp}>استشر فريق طريق</WhatsappLink><ServiceAboutLink /></div>
+          <div className="mt-4 flex flex-wrap items-center gap-3"><InquiryButton topic={topic} className={whatsappClass}><MessageCircle className="size-5" aria-hidden="true" />استشر فريق طريق</InquiryButton><ServiceAboutLink /></div>
         </div>
         <div className="relative h-32 min-w-0 sm:h-40 md:h-auto"><ServiceDetailMedia key={service.slug} media={demo ? serviceDetailMedia(service) : realServiceMedia(service)} unavailableLabel={demo ? undefined : "صورة الخدمة (غير متوفر حالياً)"} kind={kind} title={service.titleAr} hero />{kind !== "admissions" ? <span className="pointer-events-none absolute -right-8 -top-24 h-96 w-16 -rotate-12 rounded-full border-s-4 border-[#D6B46E]/50" aria-hidden="true" /> : null}</div>
       </section>
@@ -58,12 +53,12 @@ export function ServiceDetails({ service, extras, related, relatedFailed, demo, 
           {showFaq ? <section data-service-faq aria-labelledby="service-faq-title" className={`${panel} bg-[#FFFDF9]`}><SectionHeading id="service-faq-title" title={`الأسئلة الشائعة عن ${service.titleAr}`} icon={CircleHelp} /><DetailFaqLayout>{demo ? <FaqAccordion items={extras.faqs} name={`service-faq-${service.id}`} /> : <ServiceLiveFaq slug={service.slug} initial={liveFaq ?? { ok: false }} />}</DetailFaqLayout></section> : null}
         </div>
         <ConsultationCta as="aside" variant="contextual" titleId="service-consultation-title" className="xl:sticky xl:top-24" title={<>لديك استفسار عن {service.titleAr}؟</>} description="تواصل مع فريق طريق للحصول على إرشاد مناسب وإجابات عن استفساراتك." backgroundImage="/images/footer/footer-skyline.png" action={
-          <WhatsappLink href={whatsapp} className={consultationActionClass}>استفسر عبر واتساب</WhatsappLink>
+          <InquiryButton topic={topic} className={consultationActionClass}><MessageCircle className="size-5" aria-hidden="true" />استفسر عن الخدمة</InquiryButton>
         } />
       </div>
 
       <section aria-labelledby="service-related-title" className="mt-7"><SectionHeading id="service-related-title" title="خدمات أخرى قد تهمك" icon={LayoutGrid} />{related.length ? <BalancedCardGrid data-other-services columns={{ md: 2, lg: 3 }} gap={4} className="mt-4">{related.map((item) => <Link key={item.id} href={serviceDetailHref(item)} className="group flex min-w-0 overflow-hidden rounded-xl border bg-white shadow-sm transition-[translate,box-shadow] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none"><div className="w-24 shrink-0"><ServiceDetailMedia media={demo ? serviceDetailMedia(item) : realServiceMedia(item)} kind={demo ? serviceKind(item) : serviceOverviewFromLive(item).icon} unavailableLabel={demo ? undefined : "صورة الخدمة (غير متوفر حالياً)"} title={item.titleAr} /></div><div className="flex min-w-0 flex-1 items-center gap-2 p-3"><div className="min-w-0 flex-1"><h3 className="text-sm font-bold leading-7 text-[#082B50]">{item.titleAr}</h3>{item.summaryAr ? <p className="mt-1 line-clamp-2 text-xs leading-6 text-muted-foreground">{item.summaryAr}</p> : null}</div><ArrowLeft className="size-5 shrink-0 text-[#B48B42] transition-transform group-hover:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden="true" /></div></Link>)}</BalancedCardGrid> : relatedFailed ? <div className="mt-3"><HomeSectionError title="يتعذر تحميل الخدمات الأخرى حاليًا." description="يرجى المحاولة مجدداً لتحميل الخدمات المنشورة الأخرى." /></div> : <EmptyState className="mt-3" title="لا توجد خدمات أخرى منشورة حاليًا." description="ستظهر الخدمات الأخرى عند نشرها." action={<Link href="/services">عرض خدماتنا</Link>} />}</section>
 
     </Container>
-  </main>;
+  </main></InquiryProvider>;
 }

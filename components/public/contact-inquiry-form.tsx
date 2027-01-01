@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { LoaderCircle, Mail, Send } from "lucide-react";
+import { RequestBackButton } from "@/components/public/request-dialog";
 import { submitInquiry } from "@/lib/api-client/contact";
 import {
   inquiryFailureMessage,
@@ -25,7 +26,9 @@ const fields = [
   "privacyAccepted",
 ] as const;
 
-export function ContactInquiryForm({ demo }: { demo: boolean }) {
+export function ContactInquiryForm({ demo, initialSubject = "", initialMessage = "", onBack }: {
+  demo: boolean; initialSubject?: string; initialMessage?: string; onBack?: () => void;
+}) {
   const [errors, setErrors] = useState<InquiryErrors>({});
   const [failureMessage, setFailureMessage] = useState("");
   const [success, setSuccess] = useState(false);
@@ -109,6 +112,7 @@ export function ContactInquiryForm({ demo }: { demo: boolean }) {
       aria-labelledby="inquiry-title"
       className="min-w-0 rounded-2xl border border-[#E0E7EF] bg-white p-4 shadow-sm sm:p-6"
     >
+      {onBack && !success && <RequestBackButton onClick={onBack} disabled={mutation.isPending} />}
       <div className="flex items-center gap-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#FAF4E7] text-[#B48B36]">
           <Mail className="size-7" aria-hidden="true" />
@@ -153,7 +157,7 @@ export function ContactInquiryForm({ demo }: { demo: boolean }) {
           </p>
         ) : null}
       </div>
-      <form
+      {(!onBack || !success) && <form
         onSubmit={submit}
         noValidate
         aria-labelledby="inquiry-title"
@@ -226,7 +230,7 @@ export function ContactInquiryForm({ demo }: { demo: boolean }) {
               id="inquiry-subject"
               name="subject"
               required
-              defaultValue=""
+              defaultValue={initialSubject}
               className={inputClass}
               {...accessibility("subject")}
             >
@@ -254,6 +258,7 @@ export function ContactInquiryForm({ demo }: { demo: boolean }) {
             <textarea
               id="inquiry-message"
               name="message"
+              defaultValue={initialMessage}
               required
               minLength={10}
               maxLength={5000}
@@ -304,7 +309,7 @@ export function ContactInquiryForm({ demo }: { demo: boolean }) {
             {mutation.isPending ? "جارٍ إرسال الاستفسار…" : "إرسال الاستفسار"}
           </button>
         </fieldset>
-      </form>
+      </form>}
     </section>
   );
 }

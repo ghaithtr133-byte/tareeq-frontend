@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, LoaderCircle, X } from "lucide-react";
+import { ArrowLeft, CheckCircle2, LoaderCircle } from "lucide-react";
 import { submitScholarshipAssistance } from "@/lib/api-client/scholarship-assistance";
 import { assistanceFieldErrors, assistanceSubmissionMessage, canRequestScholarshipAssistance, scholarshipAssistancePayload, validateAssistance, type AssistanceErrors, type AssistanceScholarship, type AssistanceValues } from "@/lib/scholarship-assistance";
+import { RequestBackButton, RequestDialog } from "@/components/public/request-dialog";
 import { cn } from "@/lib/utils";
 
 const AssistanceContext = createContext<((trigger: HTMLButtonElement) => void) | null>(null);
@@ -17,19 +18,10 @@ export function ScholarshipAssistanceButton({ children, className, primary = fal
 }
 
 export function ScholarshipAssistance({ scholarship, demo, children }: { scholarship: AssistanceScholarship; demo: boolean; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const form = useRef<HTMLFormElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const locked = useRef(false);
   const [open, setOpen] = useState(false);
   const [sticky, setSticky] = useState(false);
-  const [errors, setErrors] = useState<AssistanceErrors>({});
-  const [failureMessage, setFailureMessage] = useState<string | null>(null);
   const allowed = canRequestScholarshipAssistance(scholarship);
-  const mutation = useMutation({
-    mutationFn: (values: AssistanceValues) => submitScholarshipAssistance(scholarshipAssistancePayload(scholarship, values), demo),
-    retry: false,
-  });
 
   useEffect(() => {
     if (!allowed) return;
@@ -53,37 +45,46 @@ export function ScholarshipAssistance({ scholarship, demo, children }: { scholar
     return () => observer.disconnect();
   }, [allowed]);
 
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
-  }, [open]);
-
   function show(button: HTMLButtonElement) {
-    if (!allowed || !dialog.current || dialog.current.open) return;
+    if (!allowed) return;
     trigger.current = button;
-    dialog.current.showModal();
     setOpen(true);
-    requestAnimationFrame(() => dialog.current?.querySelector<HTMLElement>(mutation.isSuccess ? "[data-success]" : '[name="fullName"]')?.focus());
   }
 
   function close() {
-    if (locked.current) return;
-    dialog.current?.close();
+    setOpen(false);
+    // The conditional sticky trigger is remounted after closing the dialog.
+    requestAnimationFrame(() => {
+      const target = trigger.current?.isConnected ? trigger.current : document.getElementById("scholarship-sticky-assistance") ?? document.getElementById("scholarship-primary-assistance");
+      target?.focus({ preventScroll: true });
+    });
   }
 
-  function resetModal() {
-    form.current?.reset();
-    setErrors({});
-    setFailureMessage(null);
-    mutation.reset();
-  }
+  return <AssistanceContext.Provider value={show}>
+    {children}
+    {allowed && sticky && !open ? <div className="pointer-events-none fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-24 right-4 z-30 lg:hidden"><ScholarshipAssistanceButton sticky className="pointer-events-auto w-full shadow-lg">اطلب مساعدة بالتقديم</ScholarshipAssistanceButton></div> : null}
+    {allowed && open && <RequestDialog id="scholarship-assistance-dialog" title="طلب مساعدة بالتقديم"
+      topic={{ kind: "scholarship", title: scholarship.titleAr }} onDismiss={close}
+      renderForm={(back) => <ScholarshipAssistanceForm scholarship={scholarship} demo={demo} back={back} close={close} />} />}
+  </AssistanceContext.Provider>;
+}
+
+function ScholarshipAssistanceForm({ scholarship, demo, back, close }: {
+  scholarship: AssistanceScholarship; demo: boolean; back: () => void; close: () => void;
+}) {
+  const content = useRef<HTMLDivElement>(null);
+  const locked = useRef(false);
+  const [errors, setErrors] = useState<AssistanceErrors>({});
+  const [failureMessage, setFailureMessage] = useState<string | null>(null);
+  const mutation = useMutation({
+    mutationFn: (values: AssistanceValues) => submitScholarshipAssistance(scholarshipAssistancePayload(scholarship, values), demo),
+    retry: false,
+  });
 
   function focusError(next: AssistanceErrors) {
     requestAnimationFrame(() => {
       const field = Object.keys(next)[0];
-      const input = field ? dialog.current?.querySelector<HTMLElement>(`[name="${field}"]`) : null;
+      const input = field ? content.current?.querySelector<HTMLElement>(`[name="${field}"]`) : null;
       input?.scrollIntoView?.({ block: "nearest" });
       input?.focus();
     });
@@ -91,7 +92,7 @@ export function ScholarshipAssistance({ scholarship, demo, children }: { scholar
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (locked.current || mutation.isSuccess || !allowed) return;
+    if (locked.current || mutation.isSuccess || !canRequestScholarshipAssistance(scholarship)) return;
     const data = new FormData(event.currentTarget);
     const values: AssistanceValues = {
       fullName: String(data.get("fullName") ?? ""), email: String(data.get("email") ?? ""),
@@ -105,7 +106,7 @@ export function ScholarshipAssistance({ scholarship, demo, children }: { scholar
     locked.current = true;
     try {
       await mutation.mutateAsync(values);
-      requestAnimationFrame(() => dialog.current?.querySelector<HTMLElement>("[data-success]")?.focus());
+      requestAnimationFrame(() => content.current?.querySelector<HTMLElement>("[data-success]")?.focus());
     } catch (error) {
       const fields = assistanceFieldErrors(error);
       setErrors(fields);
@@ -116,25 +117,9 @@ export function ScholarshipAssistance({ scholarship, demo, children }: { scholar
 
   const inputClass = (field: keyof AssistanceValues) => cn("mt-1.5 min-h-11 w-full rounded-lg border border-border bg-white px-3 py-2 text-base text-foreground focus:border-accent focus:outline-2 focus:outline-offset-2 focus:outline-accent disabled:opacity-60", errors[field] && "border-red-600 focus:border-red-700 focus:outline-red-600");
   const fieldError = (field: keyof AssistanceValues) => errors[field] ? <p id={`assistance-${field}-error`} className="mt-1 text-sm text-red-700">{errors[field]}</p> : null;
-  return <AssistanceContext.Provider value={show}>
-    {children}
-    {allowed && sticky && !open ? <div className="pointer-events-none fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-24 right-4 z-30 lg:hidden"><ScholarshipAssistanceButton sticky className="pointer-events-auto w-full shadow-lg">اطلب مساعدة بالتقديم</ScholarshipAssistanceButton></div> : null}
-    {allowed ? <dialog ref={dialog} id="scholarship-assistance-dialog" aria-labelledby="assistance-title" aria-describedby={mutation.isSuccess ? undefined : "assistance-description"} dir="rtl" className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-white text-foreground shadow-2xl backdrop:bg-[#061D36]/65 open:flex" onClick={(event) => { if (event.target === event.currentTarget) close(); }} onCancel={(event) => { if (locked.current) event.preventDefault(); }} onClose={() => {
-      setOpen(false);
-      resetModal();
-      // The conditional sticky trigger is remounted after closing the dialog.
-      requestAnimationFrame(() => {
-        const target = trigger.current?.isConnected ? trigger.current : document.getElementById("scholarship-sticky-assistance") ?? document.getElementById("scholarship-primary-assistance");
-        target?.focus({ preventScroll: true });
-      });
-    }}>
-      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-7">
-        <h2 id="assistance-title" className="text-xl font-bold leading-8 text-primary">طلب مساعدة بالتقديم</h2>
-        <button type="button" aria-label="إغلاق نموذج المساعدة" onClick={close} disabled={mutation.isPending} className="grid size-11 shrink-0 place-items-center rounded-lg border hover:bg-secondary disabled:opacity-50"><X className="size-5" aria-hidden="true" /></button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-7 sm:py-5">
+  return <div ref={content}>
       {!mutation.isSuccess ? <>
-        <p className="mt-2 rounded-lg bg-secondary px-3 py-2 text-sm font-bold leading-7 text-primary">{scholarship.titleAr}</p>
+        <RequestBackButton onClick={back} disabled={mutation.isPending} />
         <p id="assistance-description" className="mt-3 text-sm leading-7 text-muted-foreground">هذا طلب مساعدة من أكاديمية طريق، وليس تقديماً رسمياً لدى الجهة المانحة، ولا يضمن القبول.</p>
         {demo ? <p className="mt-2 text-sm leading-6 text-amber-800">وضع تجريبي: لن تُرسل البيانات أو تُحفظ، ولا يمثّل هذا النموذج طلباً حقيقياً.</p> : null}
       </> : null}
@@ -144,7 +129,7 @@ export function ScholarshipAssistance({ scholarship, demo, children }: { scholar
         <p className="mt-2 max-w-md text-sm leading-7 text-[#315C43]">{demo ? "لم تُرسل بياناتك إلى الخادم ولم يتم إنشاء طلب حقيقي." : "تم تسجيل طلبك لدى أكاديمية طريق، وقد نتواصل معك عبر بيانات الاتصال التي قدمتها."}</p>
         {!demo ? <p className="mt-2 text-sm font-medium leading-7 text-[#315C43]">نتمنى لك التوفيق والنجاح في رحلتك الدراسية!</p> : null}
         <button type="button" className={cn(assistanceButtonClass, "mt-5 min-w-28")} onClick={close}>إغلاق</button>
-      </div> : <form ref={form} onSubmit={submit} noValidate className="mt-4 space-y-3.5" aria-busy={mutation.isPending}>
+      </div> : <form onSubmit={submit} noValidate className="mt-4 space-y-3.5" aria-busy={mutation.isPending}>
         <fieldset disabled={mutation.isPending} className="space-y-3.5">
           {([['fullName', 'الاسم الكامل', 'text', 'name'], ['email', 'البريد الإلكتروني', 'email', 'email'], ['phone', 'رقم الهاتف (اختياري)', 'tel', 'tel']] as const).map(([name, label, type, autoComplete]) => <div key={name}>
             <label htmlFor={`assistance-${name}`} className="text-sm font-bold text-primary">{label}</label>
@@ -159,7 +144,5 @@ export function ScholarshipAssistance({ scholarship, demo, children }: { scholar
         <button type="submit" disabled={mutation.isPending} className={cn(assistanceButtonClass, "w-full")}>{mutation.isPending ? <><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />جارٍ {demo ? "محاكاة الطلب" : "إرسال الطلب"}…</> : demo ? "محاكاة إرسال طلب المساعدة" : "إرسال طلب المساعدة"}</button>
         <p className="sr-only" role="status">{mutation.isPending ? "جارٍ معالجة طلبك، يرجى الانتظار." : ""}</p>
       </form>}
-      </div>
-    </dialog> : null}
-  </AssistanceContext.Provider>;
+      </div>;
 }

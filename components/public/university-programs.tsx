@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { filterUniversityPrograms, normalizeProgramText, programFiltersForFaculty, programTuition, type UniversityProgram } from "@/lib/university-details";
-import { createWhatsappUrl } from "@/lib/whatsapp";
+import { InquiryButton } from "@/components/public/contextual-inquiry";
 import type { ProgramFilters } from "@/lib/university-details";
 import { directoryLanguages, directoryStudyLevels } from "@/lib/university-directory-data";
 import { EmptyState } from "@/components/ui/content-state";
@@ -41,7 +41,7 @@ export function UniversityPrograms({ programs, university, demo, server }: { pro
     setFilters({ ...programFiltersForFaculty(filters, faculty), search: selectedMajor && !nextMajors.has(selectedMajor) ? "" : filters.search });
   }
   function inquiry(program: UniversityProgram) {
-    return <a href={createWhatsappUrl(`مرحبًا، أود الاستفسار عن ${program.name} في ${university}.`)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-accent px-3 text-sm font-bold text-primary hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-accent" aria-label={`استفسر عن ${program.name} عبر واتساب (يفتح في نافذة جديدة)`}>استفسر عبر واتساب</a>;
+    return <InquiryButton topic={{ kind: "program", title: program.name, university }} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-accent px-3 text-sm font-bold text-primary hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-accent">استفسر عن التخصص<span className="sr-only"> {program.name}</span></InquiryButton>;
   }
   function verification(program: UniversityProgram) {
     if (!program.officialSourceUrl && !program.verifiedAt) return null;

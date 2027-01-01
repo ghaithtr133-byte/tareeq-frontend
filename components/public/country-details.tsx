@@ -8,7 +8,8 @@ import { CountryFaq } from "@/components/public/country-faq";
 import { DetailFaqLayout } from "@/components/public/detail-faq-layout";
 import { ScholarshipCountryFlag } from "@/components/public/scholarship-country-flag";
 import { StudyAbroadImage } from "@/components/public/study-abroad-image";
-import { createWhatsappUrl } from "@/lib/whatsapp";
+import { InquiryProvider, InquiryButton } from "@/components/public/contextual-inquiry";
+import { isPublicDemoMode } from "@/lib/public-content-mode";
 import type { CountryOverviewImage } from "@/lib/country-overview-images";
 import { innerPageHero } from "@/lib/inner-page-hero";
 import type { DemoCountryDetails } from "@/lib/mocks/country-details-fixtures";
@@ -93,9 +94,9 @@ export function CountryDetails({ country, demoDetails, overviewImage, informatio
     </section> : null}
 
     <Container className="pb-8 pt-2">
-      <ConsultationCta titleId="country-contact-title" title={<>هل تفكر بالدراسة في {country.nameAr}؟</>} description={<>تواصل مع فريق طريق للحصول على إرشاد حول الدراسة في {country.nameAr} والجامعات والتخصصات المناسبة لك.</>} backgroundImage="/images/study-abroad/destinations-cta.png" action={
-        <a href={createWhatsappUrl(`مرحبًا، أفكر بالدراسة في ${country.nameAr} وأود الاستفسار عن الخيارات المناسبة لي.`)} target="_blank" rel="noreferrer" className={consultationActionClass}><MessageCircle className="size-5" aria-hidden="true" />استشر فريق طريق</a>
-      } />
+      <InquiryProvider key={country.id} demo={isPublicDemoMode()}><ConsultationCta titleId="country-contact-title" title={<>هل تفكر بالدراسة في {country.nameAr}؟</>} description={<>تواصل مع فريق طريق للحصول على إرشاد حول الدراسة في {country.nameAr} والجامعات والتخصصات المناسبة لك.</>} backgroundImage="/images/study-abroad/destinations-cta.png" action={
+        <InquiryButton topic={{ kind: "country", title: country.nameAr }} className={consultationActionClass}><MessageCircle className="size-5" aria-hidden="true" />استشر فريق طريق</InquiryButton>
+      } /></InquiryProvider>
     </Container>
   </main>;
 }

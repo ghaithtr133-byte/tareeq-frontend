@@ -108,106 +108,116 @@ function walk(node, predicate) {
   return [...(predicate(node) ? [node] : []), ...walk(node.props?.children, predicate)];
 }
 
-function assistanceModalHarness() {
-  const states = [], refs = [];
-  let stateIndex = 0, refIndex = 0;
-  const mutation = { isPending: false, isSuccess: false, calls: 0, resets: 0, async mutateAsync() { this.calls++; }, reset() { this.resets++; this.isSuccess = false; } };
+// Exercise each component with its own hook slots, as it has when mounted in React.
+function requestHarness() {
+  let slots, index;
+  const mutation = { isPending: false, isSuccess: false, async mutateAsync() {} };
   const local = loader({
-    "next/link": ({ href, children, ...props }) => React.createElement("a", { href, ...props }, children),
-    react: { ...React, useEffect() {}, useState: (initial) => {
-      const index = stateIndex++;
-      if (!(index in states)) states[index] = initial;
-      return [states[index], (next) => { states[index] = typeof next === "function" ? next(states[index]) : next; }];
-    }, useRef: (initial) => {
-      const index = refIndex++;
-      return refs[index] ?? (refs[index] = { current: initial });
-    } },
-    "@tanstack/react-query": { useMutation: (options) => { mutation.options = options; return mutation; } },
+    react: { ...React, useEffect() {}, useLayoutEffect() {}, useId: () => "request-title",
+      useState(initial) {
+        const i = index++;
+        if (!(i in slots)) slots[i] = initial;
+        const current = slots;
+        return [current[i], next => { current[i] = next; }];
+      },
+      useRef(initial) { const i = index++; return slots[i] ??= { current: initial }; },
+    },
+    "@tanstack/react-query": { useMutation: () => mutation },
   });
-  const { ScholarshipAssistance } = local("components/public/scholarship-assistance.tsx");
-  const render = () => {
-    stateIndex = 0;
-    refIndex = 0;
-    return ScholarshipAssistance({ scholarship, demo: false, children: React.createElement("button", null, "فتح") });
-  };
-  const dialog = (tree) => walk(tree, (node) => node.type === "dialog")[0];
-  const form = (tree) => walk(tree, (node) => node.type === "form")[0];
-  return { mutation, render, dialog, form };
+  function mount(element) {
+    const state = [];
+    return () => { slots = state; index = 0; return element.type(element.props); };
+  }
+  return { local, mount, mutation };
 }
 
-test("assistance modal closes from backdrop, Escape and X, then resets an unsubmitted form", () => {
-  const originalFrame = global.requestAnimationFrame;
-  global.requestAnimationFrame = (action) => { action(); return 0; };
-  try {
-    const h = assistanceModalHarness();
-    const nativeDialog = { open: false, closeCalls: 0, showModal() { this.open = true; }, close() { this.closeCalls++; this.open = false; }, querySelector() { return { focus() {} }; } };
-    const formState = { resets: 0, reset() { this.resets++; } };
-    let tree = h.render();
-    let modal = h.dialog(tree);
-    modal.props.ref.current = nativeDialog;
-    h.form(tree).props.ref.current = formState;
-    tree.props.value({ isConnected: true, focus() {} });
-    tree = h.render();
-    modal = h.dialog(tree);
-    const surface = {};
-    modal.props.onClick({ target: surface, currentTarget: surface });
-    assert.equal(nativeDialog.closeCalls, 1);
-    modal.props.onClose();
-    assert.equal(formState.resets, 1);
-    assert.equal(h.mutation.resets, 1);
-    assert.ok(h.form(h.render()), "The next opening starts with a form, not stale content.");
-
-    tree = h.render();
-    tree.props.value({ isConnected: true, focus() {} });
-    tree = h.render();
-    modal = h.dialog(tree);
-    let prevented = false;
-    modal.props.onCancel({ preventDefault() { prevented = true; } });
-    assert.equal(prevented, false);
-    nativeDialog.open = false;
-    modal.props.onClose();
-    assert.equal(formState.resets, 2);
-
-    modal.props.onClick({ target: {}, currentTarget: {} });
-    assert.equal(nativeDialog.closeCalls, 1, "Clicks inside the dialog do not dismiss it.");
-  } finally { global.requestAnimationFrame = originalFrame; }
+test("scholarship triggers open choices, return from the form, dismiss and start fresh", (t) => {
+  global.requestAnimationFrame = action => action();
+  t.after(() => { delete global.requestAnimationFrame; });
+  const { local, mount } = requestHarness();
+  const { ScholarshipAssistance } = local("components/public/scholarship-assistance.tsx");
+  const owner = mount(React.createElement(ScholarshipAssistance, { scholarship, demo: false }));
+  const trigger = { isConnected: true, focus: t.mock.fn() };
+  for (let opening = 0; opening < 2; opening++) {
+    owner().props.value(trigger);
+    const element = walk(owner(), node => !!node.props?.renderForm)[0];
+    const dialog = mount(element);
+    const choices = dialog();
+    assert.equal(walk(choices, node => node.type === "form").length, 0);
+    const href = walk(choices, node => node.type === "a")[0].props.href;
+    assert.equal(new URL(href).searchParams.get("text"), `مرحباً، أود الاستفسار عن تفاصيل منحة «${scholarship.titleAr}».`);
+    walk(choices, node => node.type === "button" && "data-contact-option" in node.props)[0].props.onClick();
+    const formElement = walk(dialog(), node => !!node.props?.scholarship)[0];
+    assert.ok(walk(mount(formElement)(), node => node.type === "form")[0]);
+    formElement.props.back();
+    const back = dialog();
+    assert.ok(walk(back, node => node.type === "a").length);
+    const native = { close: t.mock.fn() };
+    back.props.ref.current = native;
+    back.props.onClick({ target: {}, currentTarget: native });
+    assert.equal(native.close.mock.callCount(), 0);
+    back.props.onClick({ target: native, currentTarget: native });
+    assert.equal(native.close.mock.callCount(), 1);
+    back.props.onClose();
+    assert.equal(walk(owner(), node => !!node.props?.renderForm).length, 0);
+  }
+  assert.equal(trigger.focus.mock.callCount(), 2);
 });
 
-test("assistance modal preserves failed entries, prevents pending duplicates and resets success after close", async () => {
-  const originalData = global.FormData, originalFrame = global.requestAnimationFrame;
-  let values = { ...valid };
-  global.FormData = class { get(key) { return key === "privacyAccepted" ? values[key] ? "on" : null : values[key]; } };
-  global.requestAnimationFrame = (action) => { action(); return 0; };
-  try {
-    const h = assistanceModalHarness();
-    const nativeDialog = { open: false, close() { this.open = false; }, showModal() { this.open = true; }, querySelector() { return { focus() {} }; } };
-    const formState = { resets: 0, reset() { this.resets++; }, querySelector() { return { focus() {}, scrollIntoView() {} }; } };
-    let tree = h.render();
-    h.dialog(tree).props.ref.current = nativeDialog;
-    h.form(tree).props.ref.current = formState;
-    tree.props.value({ isConnected: true, focus() {} });
-    tree = h.render();
-    h.mutation.mutateAsync = async () => { throw Error("offline"); };
-    await h.form(tree).props.onSubmit({ preventDefault() {}, currentTarget: formState });
-    assert.equal(formState.resets, 0, "A failed request keeps user-entered values in place.");
-    assert.equal(h.mutation.resets, 0);
+test("the existing assistance form preserves failed entries, suppresses duplicate submits and shows confirmed success", async (t) => {
+  const { local, mount, mutation } = requestHarness();
+  global.requestAnimationFrame = action => action();
+  t.after(() => { delete global.requestAnimationFrame; });
+  const original = global.FormData;
+  global.FormData = class { get(key) { return key === "privacyAccepted" ? "on" : valid[key]; } };
+  t.after(() => { global.FormData = original; });
+  const { ScholarshipAssistance } = local("components/public/scholarship-assistance.tsx");
+  const owner = mount(React.createElement(ScholarshipAssistance, { scholarship, demo: false }));
+  owner().props.value({});
+  const element = walk(owner(), node => !!node.props?.renderForm)[0].props.renderForm(() => {});
+  const form = mount(element);
+  const event = { preventDefault() {}, currentTarget: { reset: t.mock.fn() } };
+  const submit = () => walk(form(), node => node.type === "form")[0].props.onSubmit(event);
+  mutation.mutateAsync = async () => { throw Error("offline"); };
+  await submit();
+  assert.equal(event.currentTarget.reset.mock.callCount(), 0);
+  assert.ok(walk(form(), node => node.props?.role === "alert").length);
+  let finish;
+  mutation.mutateAsync = t.mock.fn(() => new Promise(resolve => { finish = resolve; }));
+  const pending = submit();
+  await submit();
+  assert.equal(mutation.mutateAsync.mock.callCount(), 1);
+  finish();
+  await pending;
+  mutation.isSuccess = true;
+  assert.equal(walk(form(), node => node.type === "form").length, 0);
+  assert.ok(renderToStaticMarkup(form()).includes("تم إرسال طلب المساعدة بنجاح!"));
+});
 
-    let resolve;
-    h.mutation.mutateAsync = async () => { h.mutation.calls++; await new Promise((done) => { resolve = done; }); };
-    const first = h.form(tree).props.onSubmit({ preventDefault() {}, currentTarget: formState });
-    await h.form(tree).props.onSubmit({ preventDefault() {}, currentTarget: formState });
-    assert.equal(h.mutation.calls, 1, "A pending request cannot be submitted twice.");
-    resolve();
-    await first;
-    h.mutation.isSuccess = true;
-    tree = h.render();
-    assert.equal(h.form(tree), undefined);
-    assert.ok(renderToStaticMarkup(tree).includes("تم إرسال طلب المساعدة بنجاح!"));
-    h.dialog(tree).props.onClose();
-    assert.equal(formState.resets, 1);
-    assert.equal(h.mutation.isSuccess, false);
-    assert.ok(h.form(h.render()), "Closing success permits a new, fresh assistance request.");
-  } finally { global.FormData = originalData; global.requestAnimationFrame = originalFrame; }
+test("general inquiry choices address the loaded item and reuse the matching editable form subject and message", () => {
+  const { local, mount } = requestHarness();
+  const { InquiryProvider } = local("components/public/contextual-inquiry.tsx");
+  const { inquiryWhatsappUrl } = local("lib/whatsapp.ts");
+  assert.equal(inquiryWhatsappUrl({ kind: "scholarship", title: "اسم المنحة (غير متوفر حالياً)" }), undefined);
+  assert.equal(inquiryWhatsappUrl({ kind: "program", title: "تخصص", university: "" }), undefined);
+  const title = "عنوان & اختبار؟";
+  for (const [kind, phrase, subject] of [
+    ["university", "الدراسة في", "استفسار عن القبول الجامعي"], ["country", "خيارات الدراسة في", "استفسار عن الوجهات الدراسية"],
+    ["program", "تخصص", "استفسار عن القبول الجامعي"], ["service", "خدمة", "استفسار عن الخدمات"],
+  ]) {
+    const owner = mount(React.createElement(InquiryProvider, { demo: true }));
+    owner().props.value.open({ kind, title, university: "جامعة أ" }, { focus() {} });
+    const element = walk(owner(), node => !!node.props?.renderForm)[0];
+    const href = walk(mount(element)(), node => node.type === "a")[0].props.href;
+    const message = new URL(href).searchParams.get("text");
+    assert.ok(message.includes(phrase + " «" + title + "»"));
+    if (kind === "program") assert.ok(message.includes("جامعة أ"));
+    const form = element.props.renderForm(() => {});
+    assert.equal(form.type, local("components/public/contact-inquiry-form.tsx").ContactInquiryForm);
+    assert.equal(form.props.initialSubject, subject);
+    assert.equal(form.props.initialMessage, message);
+    assert.equal(form.props.demo, true);
+  }
 });
 
 test("official source is not mislabeled as application; unsafe and absent URLs are omitted", () => {
@@ -241,8 +251,8 @@ test("Live Scholarship FAQ section is omitted only for a confirmed empty first p
 test("open Demo keeps the sidebar and contextual assistance triggers without a duplicate closing CTA", () => {
   const html = render(scholarship, true, { extras: getDemoScholarshipDetails(scholarship.slug), media: { src: "/images/trust/library-globe.jpg", alt: "صورة توضيحية" } });
   assert.equal((html.match(/aria-controls="scholarship-assistance-dialog"/g) ?? []).length, 2);
-  assert.equal((html.match(/<form /g) ?? []).length, 1);
-  assert.equal((html.match(/<dialog /g) ?? []).length, 1);
+  assert.equal((html.match(/<form /g) ?? []).length, 0);
+  assert.equal((html.match(/<dialog /g) ?? []).length, 0);
   for (const text of ["نبذة عن المنحة", "شروط التقديم", "عرض تجريبي", "الموعد غير محدد", scholarship.titleAr]) assert.ok(html.includes(text), text);
   for (const text of ["مزايا المنحة", "خطوات التقديم", "متطلبات الأهلية", "الوثائق المطلوبة"]) assert.equal(html.includes(text), false, text);
   assert.ok(html.includes('/images/trust/library-globe.jpg'));
@@ -256,7 +266,7 @@ test("open Demo keeps the sidebar and contextual assistance triggers without a d
 });
 
 test("the assistance dialog is a single native modal and is display-flex only while open", () => {
-  const source = fs.readFileSync(path.resolve(__dirname, "../components/public/scholarship-assistance.tsx"), "utf8");
+  const source = fs.readFileSync(path.resolve(__dirname, "../components/public/request-dialog.tsx"), "utf8");
   assert.ok(source.includes('backdrop:bg-[#061D36]/65 open:flex'));
   assert.equal(source.includes('className="m-auto flex max-h-[calc(100dvh-2rem)]'), false);
   assert.equal((source.match(/<dialog\b/g) ?? []).length, 1);
@@ -343,21 +353,22 @@ test("Live status is Backend-owned: future/missing/past dates never override eff
     const closed = detailHelpers.parseScholarshipDetail({ ...projected, verifiedDeadline: deadline }, projected.slug);
     const html = render(closed, false);
     assert.ok(html.includes("التقديم مغلق"));
-    assert.equal(html.includes("<form"), false);
+    assert.equal(html.includes('id="scholarship-primary-assistance"'), false);
     assert.ok(html.includes("منحة منشورة"));
   }
   const open = detailHelpers.parseScholarshipDetail({ ...projected, effectiveApplicationStatus: "OPEN", verifiedDeadline: null }, projected.slug);
   assert.equal(helpers.canRequestScholarshipAssistance(open), true);
   const openHtml = render(open, false);
   assert.ok(openHtml.includes("التقديم مفتوح"));
-  assert.ok(openHtml.includes("<form"));
+  assert.ok(openHtml.includes('id="scholarship-primary-assistance"'));
+  assert.equal(openHtml.includes("<form"), false);
   assert.ok(openHtml.includes("موعد التقديم (غير متوفر حالياً)"));
   const unknown = detailHelpers.parseScholarshipDetail({ ...projected, effectiveApplicationStatus: "invalid", applicationStatus: "OPEN" }, projected.slug);
   const unknownHtml = render(unknown, false);
   assert.ok(unknownHtml.includes("حالة التقديم (غير متوفر حالياً)"));
   assert.equal(unknownHtml.includes("التقديم مغلق"), false);
   assert.equal(unknownHtml.includes("التقديم مفتوح"), false);
-  assert.equal(unknownHtml.includes("<form"), false);
+  assert.equal(unknownHtml.includes('id="scholarship-primary-assistance"'), false);
   assert.ok(unknownHtml.includes('id="scholarship-context-cta"'));
   assert.ok(unknownHtml.includes("طلب المساعدة غير متاح حالياً"));
 });

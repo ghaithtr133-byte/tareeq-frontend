@@ -2,25 +2,28 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { FileText, Menu } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Container } from "@/components/layout/container";
 import {
   createArticleTickerRail,
-  mergeArticleTickerItems,
+  fetchArticleTickerPage,
+  reconcileTickerItems,
   type ArticleTickerItem,
   type ArticleTickerPage,
 } from "@/lib/article-ticker";
+import { observeArticleFreshness } from "@/lib/article-freshness";
 
-type Props = { initialPage: ArticleTickerPage };
+type Props = { initialPage: ArticleTickerPage | null; renderedAt: number; live: boolean };
 
-const nextPageDelay = 600;
 // Matches the current 40-second desktop pass while keeping the same pixel speed elsewhere.
 const tickerPixelsPerSecond = 32;
 
-export function ArticlesTicker({ initialPage }: Props) {
-  const [items, setItems] = useState<ArticleTickerItem[]>(initialPage.items);
+export function ArticlesTicker({ initialPage, renderedAt, live }: Props) {
+  const directoryActive = usePathname() === "/articles";
+  const [items, setItems] = useState<ArticleTickerItem[]>(initialPage?.items ?? []);
   const [interactionPaused, setInteractionPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [groupRepeats, setGroupRepeats] = useState(1);
@@ -37,36 +40,17 @@ export function ArticlesTicker({ initialPage }: Props) {
   }, []);
 
   useEffect(() => {
-    if (initialPage.totalPages <= initialPage.page) return;
+    if (initialPage) setItems(current => reconcileTickerItems(current, initialPage.items));
+  }, [initialPage]);
 
-    const controller = new AbortController();
-    let stopped = false;
-
-    async function loadFollowingPages() {
-      try {
-        for (let page = initialPage.page + 1; page <= initialPage.totalPages; page += 1) {
-          await new Promise((resolve) => window.setTimeout(resolve, nextPageDelay));
-          if (stopped) return;
-
-          const response = await fetch(`/api/articles/ticker?page=${page}`, {
-            signal: controller.signal,
-            headers: { Accept: "application/json" },
-          });
-          if (!response.ok) return;
-          const payload = (await response.json()) as ArticleTickerPage;
-          setItems((current) => mergeArticleTickerItems(current, payload.items));
-        }
-      } catch (error) {
-        if ((error as DOMException).name !== "AbortError") return;
-      }
-    }
-
-    void loadFollowingPages();
-    return () => {
-      stopped = true;
-      controller.abort();
-    };
-  }, [initialPage.page, initialPage.totalPages]);
+  useEffect(() => {
+    // The directory refresh already returns the layout's server-rendered ticker.
+    if (!live || directoryActive) return;
+    return observeArticleFreshness(renderedAt, async (signal) => {
+      const page = await fetchArticleTickerPage(signal);
+      if (page && !signal.aborted) setItems(current => reconcileTickerItems(current, page.items));
+    });
+  }, [renderedAt, live, directoryActive]);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -126,8 +110,8 @@ export function ArticlesTicker({ initialPage }: Props) {
                       href={`/articles/${item.slug}`}
                       className={`flex items-center gap-2 text-xs font-bold leading-5 text-white/90 transition-colors hover:text-[#F5D98E] focus-visible:text-[#F5D98E] ${index % items.length === 0 ? "px-3" : "px-5"}`}
                       dir="rtl"
-                      aria-hidden={item.copy === 1 || undefined}
-                      tabIndex={item.copy === 1 ? -1 : undefined}
+                      aria-hidden={index >= items.length || undefined}
+                      tabIndex={index >= items.length ? -1 : undefined}
                     >
                       {item.coverImageUrl ? <img src={item.coverImageUrl} alt="" className="size-5 rounded object-cover" loading="lazy" /> : <span className="grid size-5 place-items-center rounded bg-white/10 text-[#F5D98E]"><FileText className="size-3" aria-hidden="true" /></span>}
                       {item.titleAr}

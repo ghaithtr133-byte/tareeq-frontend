@@ -20,6 +20,7 @@ function load(relative, overrides = {}) {
 const helper = load("lib/whatsapp.ts");
 const { FloatingWhatsapp } = load("components/layout/floating-whatsapp.tsx", {
   "@/lib/whatsapp": helper,
+  "@/components/ui/whatsapp-icon": load("components/ui/whatsapp-icon.tsx"),
   "./floating-whatsapp.module.css": { button: "floating-button", shine: "whatsapp-shine" },
 });
 const css = fs.readFileSync(path.resolve(__dirname, "../components/layout/floating-whatsapp.module.css"), "utf8");

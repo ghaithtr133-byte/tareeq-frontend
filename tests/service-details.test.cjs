@@ -155,15 +155,13 @@ test("metadata uses authoritative SEO fields and canonical slug without inventin
   assert.equal(args[1], service.seoDescriptionAr);
   assert.equal(args[2].pathname, "/services/source-slug");
 });
-test("hero and compact consultation keep contextual WhatsApp without a duplicate closing banner", async () => {
+test("hero and compact consultation share a contextual request dialog without a duplicate closing banner", async () => {
   const service = await demo.getDemoService("university-admissions");
   const local = loader(ui);
   const { ServiceDetails } = local("components/public/service-details.tsx");
   const html = renderToStaticMarkup(React.createElement(ServiceDetails, { service, extras: demoServiceDetails(service), related: [], relatedFailed: true, demo: true }));
-  const { createWhatsappUrl } = local("lib/whatsapp.ts");
-  const url = createWhatsappUrl(`مرحبًا، أود الاستفسار عن خدمة ${service.titleAr}.`);
-  assert.equal(html.split(`href="${url}"`).length - 1, 2);
-  assert.equal((html.match(/target="_blank" rel="noopener noreferrer"/g) ?? []).length, 2);
+  assert.equal((html.match(/aria-haspopup="dialog"/g) ?? []).length, 2);
+  assert.equal(new Set([...html.matchAll(/aria-haspopup="dialog" aria-controls="([^"]+)"/g)].map((match) => match[1])).size, 1);
   assert.ok(html.includes('data-consultation-cta="contextual"'));
   assert.equal(html.includes('id="service-closing-title"'), false);
   assert.ok(html.includes('href="#about-service"'));
@@ -269,8 +267,7 @@ test("Live page isolates alternatives/FAQ failures while retaining real overview
   const html = renderToStaticMarkup(await scoped("app/services/[slug]/page.tsx").default({ params: Promise.resolve({ slug: base.slug }) }));
   for (const marker of ["data-service-detail-hero", "data-service-steps", "data-service-benefits", "data-service-faq", "الشرح الحقيقي فقط", "تعذّر تحميل أسئلة الخدمة", "يتعذر تحميل الخدمات الأخرى", "إعادة المحاولة", "صورة الخدمة (غير متوفر حالياً)", "md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]", "xl:grid-cols-[minmax(0,1fr)_17rem]"]) assert.ok(html.includes(marker), marker);
   assert.equal((html.match(/الشرح الحقيقي فقط/g) ?? []).length, 1, "Overview is not mined or duplicated in benefits/process");
-  const { createWhatsappUrl } = scoped("lib/whatsapp.ts");
-  assert.equal(html.split(`href="${createWhatsappUrl(`مرحبًا، أود الاستفسار عن خدمة ${base.titleAr}.`)}"`).length - 1, 2);
+  assert.equal((html.match(/aria-haspopup="dialog"/g) ?? []).length, 2);
 });
 
 test("FAQ disclosure preserves empty/error/loading independently, appends pages and wires retries", () => {

@@ -62,7 +62,7 @@ test("every Demo country has associated facts/FAQs and its own image and filtere
     assert.equal(fixtures.getDemoCountryDetails(country).facts.length, 4, "All four explicitly fictional Demo scenarios stay isolated from Live");
     assert.equal(html.includes("جامعات مرتبطة"), false);
     assert.equal(html.includes("منح مرتبطة"), false);
-    assert.ok(html.includes("https://wa.me/963992277142?text="));
+    assert.ok(html.includes('aria-haspopup="dialog"'));
   }
 });
 
